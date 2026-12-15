@@ -52,6 +52,6 @@ Case study Team 02 - Abap Cloud
 ## How to run
 
 1. Install [ABAP Development Tools](https://tools.eu1.hana.ondemand.com/) for Eclipse and connect to an ABAP Cloud system.
-2. Install the abapGit plugin for ADT and link the package `ZCASESTUDY_02` to this repository.
+2. Install the abapGit plugin for ADT and link the package `ZCASESTUDY02` to this repository.
 3. Pull the repository and activate all objects.
 4. Run a class with **F9**. Classes implement `if_oo_adt_classrun`, and the output appears in the Console.
