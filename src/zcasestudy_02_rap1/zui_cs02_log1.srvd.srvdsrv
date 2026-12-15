@@ -1,0 +1,4 @@
+@EndUserText.label: 'Service definition for CDS Log'
+define service ZUI_CS02_LOG1 {
+  expose ZI_CS02_LOG_V2 as ImportLog;
+}
