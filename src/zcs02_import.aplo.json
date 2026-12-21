@@ -7,6 +7,10 @@
   },
   "subobjects": [
     {
+      "name": "RATES",
+      "description": "Exchange rate import"
+    },
+    {
       "name": "RUN",
       "description": "Import"
     }

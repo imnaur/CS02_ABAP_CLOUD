@@ -62,6 +62,66 @@
      <MSGNR>009</MSGNR>
      <TEXT>Contact value  &amp;1 is invalid</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>010</MSGNR>
+     <TEXT>Deleted: &amp;1 addresses, &amp;2 contacts</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>011</MSGNR>
+     <TEXT>&amp;1 new customers, &amp;2 rows in staging</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>012</MSGNR>
+     <TEXT>&amp;1 faulty rows, see ZCS02_IMPORTS</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>013</MSGNR>
+     <TEXT>Customer &amp;1: contact &amp;2 &amp;3 deleted (no longer in import file)</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>014</MSGNR>
+     <TEXT>Customer &amp;1: address &amp;2, &amp;3 &amp;4 deleted (no longer in import file)</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>015</MSGNR>
+     <TEXT>No exchange rate &amp;1 -&gt; &amp;2 (rate type &amp;3) on &amp;4</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>016</MSGNR>
+     <TEXT>Regular expression &amp;1 is invalid</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>017</MSGNR>
+     <TEXT>Start month &amp;1 is invalid (allowed: 01-12)</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>019</MSGNR>
+     <TEXT>Exchange rates loaded: &amp;1 read, &amp;2 saved</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZCS02_IMPORT</ARBGB>
+     <MSGNR>020</MSGNR>
+     <TEXT>No exchange rates found</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

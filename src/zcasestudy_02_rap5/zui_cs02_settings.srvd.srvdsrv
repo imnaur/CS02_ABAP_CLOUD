@@ -1,0 +1,4 @@
+@EndUserText.label: 'Client settings'
+define service ZUI_CS02_SETTINGS {
+  expose ZC_CS02_SETTINGS as Settings;
+}

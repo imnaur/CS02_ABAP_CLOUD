@@ -1,0 +1,59 @@
+managed implementation in class ZBP_R_CS02_EXCH_RATE unique;
+strict ( 2 );
+with draft;
+extensible;
+define behavior for ZR_CS02_EXCH_RATE alias ZrCs02ExchRate
+persistent table ZCS02_EXCH_RATE
+extensible
+draft table ZCS02_EXCH_RTE_D
+etag master LocalLastChangedAt
+lock master total etag LastChangedAt
+authorization master( global )
+{
+  field ( mandatory : create )
+   Kurst,
+   Fcurr,
+   Tcurr,
+   Gdatu;
+
+  field ( readonly )
+   CreatedBy,
+   CreatedAt,
+   LastChangedBy,
+   LastChangedAt,
+   LocalLastChangedAt;
+
+  field ( readonly : update )
+   Kurst,
+   Fcurr,
+   Tcurr,
+   Gdatu;
+
+
+  create;
+  update;
+  delete;
+
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Edit;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for ZCS02_EXCH_RATE corresponding extensible
+  {
+    Kurst = KURST;
+    Fcurr = FCURR;
+    Tcurr = TCURR;
+    Gdatu = GDATU;
+    Ukurs = UKURS;
+    Ffact = FFACT;
+    Tfact = TFACT;
+    CreatedBy = CREATED_BY;
+    CreatedAt = CREATED_AT;
+    LastChangedBy = LAST_CHANGED_BY;
+    LastChangedAt = LAST_CHANGED_AT;
+    LocalLastChangedAt = LOCAL_LAST_CHANGED_AT;
+  }
+
+}

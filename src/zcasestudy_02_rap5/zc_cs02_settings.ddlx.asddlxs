@@ -1,0 +1,57 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: { typeName: 'Client Settings',
+                  typeNamePlural: 'Client Settings' }
+annotate entity ZC_CS02_SETTINGS with
+{
+  @UI.facet: [
+    { id: 'Email',      purpose: #STANDARD, type: #FIELDGROUP_REFERENCE,
+      label: 'E-Mail Check',    targetQualifier: 'Email',      position: 10 },
+    { id: 'Defaults',   purpose: #STANDARD, type: #FIELDGROUP_REFERENCE,
+      label: 'Default Values',  targetQualifier: 'Defaults',   position: 20 },
+    { id: 'FiscalYear', purpose: #STANDARD, type: #FIELDGROUP_REFERENCE,
+      label: 'Fiscal Year',     targetQualifier: 'FiscalYear', position: 30 },
+    { id: 'Admin',      purpose: #STANDARD, type: #FIELDGROUP_REFERENCE,
+      label: 'Administrative Data', targetQualifier: 'Admin',  position: 40 },
+    { id: 'Vip',      purpose: #STANDARD, type: #FIELDGROUP_REFERENCE,
+      label: 'VIP Status Data', targetQualifier: 'Vip',  position: 50 } ]
+
+  @UI.lineItem: [{ position: 10, label: 'Settings' }]
+  SettingsId;
+
+  @UI.lineItem:   [{ position: 20, label: 'E-Mail Check Active' }]
+  @UI.fieldGroup: [{ qualifier: 'Email', position: 10, label: 'E-Mail Check Active' }]
+  EmailCheckActive;
+
+  @UI.fieldGroup: [{ qualifier: 'Email', position: 20, label: 'Own Regex (empty = standard)' }]
+  EmailRegex;
+
+  @UI.lineItem:   [{ position: 30 }]
+  @UI.fieldGroup: [{ qualifier: 'Defaults', position: 10, label: 'Default Language' }]
+  DefaultLanguage;
+
+  @UI.lineItem:   [{ position: 40 }]
+  @UI.fieldGroup: [{ qualifier: 'Defaults', position: 20, label: 'Default Country' }]
+  DefaultCountry;
+
+  @UI.lineItem:   [{ position: 50 }]
+  @UI.fieldGroup: [{ qualifier: 'FiscalYear', position: 10, label: 'Start Month (01-12)' }]
+  FyStartMonth;
+
+    @EndUserText.label: 'VIP Limit'
+  @UI.lineItem: [{ position: 60 }]
+  @UI.fieldGroup: [{ qualifier: 'Vip', position: 10, label: 'VIP Limit' }]
+  VipLimit;
+
+
+  @UI.fieldGroup: [{ qualifier: 'Admin', position: 10 }]
+  CreatedBy;
+  @UI.fieldGroup: [{ qualifier: 'Admin', position: 20 }]
+  CreatedAt;
+  @UI.fieldGroup: [{ qualifier: 'Admin', position: 30 }]
+  LastChangedBy;
+  @UI.fieldGroup: [{ qualifier: 'Admin', position: 40 }]
+  LastChangedAt;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

@@ -1,0 +1,152 @@
+@Metadata.layer: #CORE
+
+@UI.headerInfo: {
+  typeName: 'Customer',
+  typeNamePlural: 'Customers',
+  title: { type: #STANDARD, value: 'CompanyName' },
+  typeImageUrl: 'sap-icon://customer',
+  description: { type: #STANDARD, value: 'CustomerId' }
+}
+
+annotate entity ZC_CS02_CUSTOMER with
+{
+  // Seitenaufbau
+  @UI.facet: [
+    {
+      id: 'Customer',
+      purpose: #STANDARD,
+      type: #FIELDGROUP_REFERENCE,
+      label: 'Customer Data',
+      targetQualifier: 'Customer',
+      position: 10
+    },
+    {
+      id: 'Sales',
+      purpose: #STANDARD,
+      type: #FIELDGROUP_REFERENCE,
+      label: 'Sales',
+      targetQualifier: 'Sales',
+      position: 20
+    },
+    {
+      id: 'Addresses',
+      purpose: #STANDARD,
+      type: #LINEITEM_REFERENCE,
+      label: 'Addresses',
+      targetElement: '_Addresses',
+      position: 30
+    },
+    {
+      id: 'Contacts',
+      purpose: #STANDARD,
+      type: #LINEITEM_REFERENCE,
+      label: 'Contacts',
+      targetElement: '_Contacts',
+      position: 40
+    },
+    {
+      id: 'Orders',
+      purpose: #STANDARD,
+      type: #LINEITEM_REFERENCE,
+      label: 'Orders',
+      targetElement: '_Orders',
+      position: 50
+    }
+  ]
+
+  // Kundendaten
+  @UI.lineItem: [{ position: 10 }]
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 10, cssDefault.width: '12rem' }]
+  CustomerId;
+
+  @UI.lineItem: [{ position: 20 }]
+  @UI.selectionField: [{ position: 10 }]
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 20, cssDefault.width: '16rem' }]
+  CompanyName;
+
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 30, cssDefault.width: '8rem' }]
+  Salutation;
+
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 40, cssDefault.width: '12rem' }]
+  FirstName;
+
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 50, cssDefault.width: '12rem' }]
+  LastName;
+
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 60, cssDefault.width: '8rem' }]
+  Language;
+  
+  @UI.lineItem:   [{ position: 85, label: 'Number of Orders' }]
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 25, label: 'Number of Orders', cssDefault.width: '8rem' }]
+  OrderCount;
+
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 70, cssDefault.width: '10rem' }]
+  AccLock;
+
+  @UI.lineItem:   [{ position: 88, type: #WITH_URL, url: 'Url', cssDefault.width: '14rem' }]
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 80, type: #WITH_URL, url: 'Url', cssDefault.width: '12rem' }]
+  Url;
+
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 90, cssDefault.width: '12rem' }]
+  Weblogin;
+
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 100, cssDefault.width: '12rem' }]
+  Memo;
+  @EndUserText.label: 'VIP Status'
+  @UI.fieldGroup: [{ qualifier: 'Customer', position: 110, cssDefault.width: '8rem' }]
+  ZZVIP;
+
+  // Hauptadresse
+  @UI.lineItem: [{ position: 30, cssDefault.width: '16rem' }]
+  Street;
+
+  @UI.lineItem: [{ position: 40, cssDefault.width: '10rem' }]
+  Postcode;
+
+  @UI.lineItem: [{ position: 50, cssDefault.width: '12rem' }]
+  @UI.selectionField: [{ position: 20 }]
+  City;
+
+  // Favoriten
+  @UI.lineItem: [{ position: 60, label: 'Phone', cssDefault.width: '12rem' }]
+  Phone;
+
+  @UI.lineItem: [{ position: 70, label: 'E-Mail', cssDefault.width: '12rem' }]
+  Email;
+
+  @UI.lineItem: [{ position: 80, label: 'Fax', cssDefault.width: '12rem' }]
+  Fax;
+
+  // Umsatz
+  @UI.lineItem: [{ position: 90 }]
+  @UI.fieldGroup: [{ qualifier: 'Sales', position: 10, cssDefault.width: '10rem' }]
+  SalesVolume;
+
+  @UI.fieldGroup: [{ qualifier: 'Sales', position: 20, cssDefault.width: '10rem' }]
+  Currency;
+
+  @UI.fieldGroup: [{ qualifier: 'Sales', position: 30, cssDefault.width: '10rem' }]
+  SalesVolumeTarget;
+
+  @UI.fieldGroup: [{ qualifier: 'Sales', position: 40, cssDefault.width: '10rem' }]
+  CurrencyTarget;
+
+  @UI.fieldGroup: [{ qualifier: 'Sales', position: 50, cssDefault.width: '10rem' }]
+  ChangeRateDate;
+
+  // Verwaltungsfelder
+  @UI.hidden: true
+  CreatedBy;
+
+  @UI.hidden: true
+  CreatedAt;
+
+  @UI.hidden: true
+  LastChangedBy;
+
+  @UI.hidden: true
+  LastChangedAt;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

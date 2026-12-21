@@ -1,0 +1,320 @@
+managed implementation in class zbp_i_cs02_customer unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZI_CS02_CUSTOMER alias Customer
+persistent table zcs02_customers
+draft table zcs02_cust_d
+with additional save with full data
+lock master
+total etag LastChangedAt
+authorization master ( global, instance )
+etag master LocalLastChangedAt
+late numbering
+{
+  create;
+  update;
+  delete;
+
+  // Draft-Aktionen
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare
+  {
+    validation Address~ValidatePostcode;
+    validation Contact~validateEmail;
+  }
+  side effects
+  {
+    // Adressen und Kontakte aktualisieren
+    entity _Addresses affects entity _Addresses;
+    entity _Contacts affects entity _Contacts;
+    field SalesVolume affects field zzvip;
+  }
+
+  determination calcSalesVolumeTarget on save
+  {
+    create;
+    field SalesVolume, Currency, CurrencyTarget;
+  }
+  determination setVip on modify { create; field SalesVolume; }
+
+  // Kundennummer automatisch vergeben
+  field ( readonly ) CustomerId;
+  // Umsatz in Zielwährung wird berechnet
+  field ( readonly ) SalesVolumeTarget, ChangeRateDate;
+  // Hauptadresse und Favoriten
+  field ( readonly )
+  Street,
+  Postcode,
+  City,
+  Country,
+  Phone,
+  Email,
+  Fax;
+
+
+  // Verwaltungsfelder schützen
+  field ( readonly )
+  CreatedBy,
+  CreatedAt,
+  LastChangedBy,
+  LastChangedAt,
+  LocalLastChangedAt;
+
+  // Untergeordnete Entitäten
+  association _Addresses { create; with draft; }
+  association _Contacts { create; with draft; }
+  association _Orders { internal create; with draft; }
+
+
+  // Feldzuordnung
+  mapping for zcs02_customers
+    {
+      CustomerId         = customer_id;
+      Salutation         = salutation;
+      LastName           = last_name;
+      FirstName          = first_name;
+      CompanyName        = company_name;
+      AccLock            = acc_lock;
+      Url                = url;
+      SalesVolume        = sales_volume;
+      Currency           = currency;
+      SalesVolumeTarget  = sales_volume_target;
+      CurrencyTarget     = currency_target;
+      ChangeRateDate     = change_rate_date;
+      Language           = language;
+      Weblogin           = weblogin;
+      Memo               = memo;
+      ZZVIP              = zzvip;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LastChangedBy      = last_changed_by;
+      LastChangedAt      = last_changed_at;
+      LocalLastChangedAt = local_last_changed_at;
+    }
+}
+
+
+define behavior for ZI_CS02_ADDRESS alias Address
+persistent table zcs02_address
+draft table zcs02_address_d
+with additional save with full data
+lock dependent by _Customer
+authorization dependent by _Customer
+etag master LocalLastChangedAt
+{
+  update;
+  delete;
+  // Herkunft setzen
+  determination SetSource on modify { create; }
+
+  // Hauptadresse aktualisieren
+  determination SetMainAddress on modify
+  {
+    create;
+    field IsMain;
+  }
+  // Ort automatisch ermitteln
+  determination SetCity on modify
+  {
+    create;
+    field Postcode, Country;
+  }
+  // PLZ und Ort prüfen
+  validation ValidatePostcode on save
+  {
+    create;
+    field Country, Postcode, City;
+  }
+  // Ort aktualisieren
+  side effects
+  {
+    field Postcode affects field City;
+    field Country affects field City;
+  }
+  // UUID automatisch erzeugen
+  field ( readonly, numbering : managed ) AddressId;
+
+  // Kundenbezug und Verwaltungsfelder schützen
+  field ( readonly )
+  CustomerId,
+  Source,
+  SourceText,
+  CreatedBy,
+  CreatedAt,
+  LastChangedBy,
+  LastChangedAt,
+  LocalLastChangedAt;
+
+  association _Customer { with draft; }
+
+  // Feldzuordnung
+  mapping for zcs02_address
+    {
+      AddressId          = address_id;
+      CustomerId         = customer_id;
+      Street             = street;
+      Postcode           = postcode;
+      City               = city;
+      Country            = country;
+      IsMain             = is_main;
+      Source             = source;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LastChangedBy      = last_changed_by;
+      LastChangedAt      = last_changed_at;
+      LocalLastChangedAt = local_last_changed_at;
+    }
+}
+
+define behavior for ZI_CS02_CONTACT alias Contact
+persistent table zcs02_contact
+draft table zcs02_contact_d
+lock dependent by _Customer
+authorization dependent by _Customer
+etag master LocalLastChangedAt
+{
+  update;
+  delete;
+  // Herkunft setzen
+  determination SetSource on modify { create; }
+  // Favoriten aktualisieren
+  determination SetFavorite on modify
+  {
+    create;
+    field IsFavorite;
+    field ContactType;
+  }
+  // UUID automatisch erzeugen
+  field ( readonly, numbering : managed ) ContactId;
+
+  validation validateEmail on save { create; update; field ContactType, ContactValue; }
+  // Kundenbezug und Verwaltungsfelder schützen
+  field ( readonly )
+  CustomerId,
+  ContactTypeText,
+  Source,
+  SourceText,
+  CreatedBy,
+  CreatedAt,
+  LastChangedBy,
+  LastChangedAt,
+  LocalLastChangedAt;
+
+  association _Customer { with draft; }
+
+  // Feldzuordnung
+  mapping for zcs02_contact
+    {
+      ContactId          = contact_id;
+      CustomerId         = customer_id;
+      ContactType        = contact_type;
+      ContactValue       = contact_value;
+      IsFavorite         = is_favorite;
+      Source             = source;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LastChangedBy      = last_changed_by;
+      LastChangedAt      = last_changed_at;
+      LocalLastChangedAt = local_last_changed_at;
+    }
+}
+
+// Bestellungen
+define behavior for ZCS02CUST_ORDERS_R alias Orders
+persistent table zcs02_custorders
+draft table zcs02_custord_d
+lock dependent by _Customer
+authorization dependent by _Customer
+etag master LocalLastChangedAt
+late numbering
+{
+
+  // Interne Draft-Operationen
+  internal update;
+  internal delete;
+  // Schlüssel und Verwaltungsfelder
+  field ( readonly )
+  OrderId,
+  CustomerId,
+  StatusCriticality,
+  StatusText,
+  CreatedBy,
+  CreatedAt,
+  LastChangedBy,
+  LastChangedAt,
+  LocalLastChangedAt;
+
+  // Assoziationen
+  association _Customer { with draft; }
+  association _Items { internal create; with draft; }
+
+  // Feldzuordnung
+  mapping for zcs02_custorders
+    {
+      OrderId            = order_id;
+      CustomerId         = customer_id;
+      OrderDate          = order_date;
+      OrderTotal         = order_total;
+      Currency           = currency;
+      Discount           = discount;
+      Info               = info;
+      Status             = status;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LastChangedBy      = last_changed_by;
+      LastChangedAt      = last_changed_at;
+      LocalLastChangedAt = local_last_changed_at;
+    }
+}
+// Bestellpositionen
+define behavior for ZCS02ORDERITEMS_R alias OrderItems
+persistent table zcs02_orderitems
+draft table zcs02_items_d
+lock dependent by _Customer
+authorization dependent by _Customer
+etag master LocalLastChangedAt
+{
+
+  // Interne Draft-Operationen
+  internal update;
+  internal delete;
+  // Schlüssel und Verwaltungsfelder
+  field ( readonly )
+  OrderId,
+  OrderItem,
+  CustomerId,
+  CreatedBy,
+  CreatedAt,
+  LastChangedBy,
+  LastChangedAt,
+  LocalLastChangedAt;
+
+  // Assoziationen
+  association _Order { with draft; }
+  association _Customer { with draft; }
+
+  // Feldzuordnung
+  mapping for zcs02_orderitems
+    {
+      OrderId            = order_id;
+      OrderItem          = order_item;
+      CustomerId         = customer_id;
+      ItemId             = item_id;
+      ItemDescription    = item_description;
+      Quantity           = quantity;
+      Unit               = unit;
+      Price              = price;
+      Currency           = currency;
+      ItemTotal          = item_total;
+      Info               = info;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LastChangedBy      = last_changed_by;
+      LastChangedAt      = last_changed_at;
+      LocalLastChangedAt = local_last_changed_at;
+    }
+}

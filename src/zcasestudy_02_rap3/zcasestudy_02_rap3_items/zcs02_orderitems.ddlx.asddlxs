@@ -1,0 +1,42 @@
+@Metadata.layer: #CUSTOMER
+@UI.headerInfo: { typeName: 'Item', typeNamePlural: 'Items',
+                  title:       { type: #STANDARD, value: 'ItemDescription' },
+                    typeImageUrl: 'sap-icon://sales-order-item',
+                  description: { type: #STANDARD, value: 'OrderItem' } }
+annotate entity ZC_CS02_ORDERITEMS with
+{
+  @UI.facet: [
+    { id: 'ItemData', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE,
+      label: 'Item details', position: 10 } ]
+
+  @UI.identification: [{ position: 10 }]
+  OrderId;
+
+  @UI.lineItem: [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 20 }]
+  OrderItem;
+
+  @UI.lineItem: [{ position: 20, importance: #HIGH }]
+  @UI.identification: [{ position: 30 }]
+  ItemId;
+
+  @UI.lineItem: [{ position: 30, importance: #HIGH }]
+  @UI.identification: [{ position: 40 }]
+  ItemDescription;
+
+  @UI.lineItem: [{ position: 40,label: 'Quantity', importance: #HIGH }]
+  @UI.identification: [{ position: 50 }]
+  Quantity;
+
+  @UI.lineItem: [{ position: 50,label: 'Price', importance: #MEDIUM }]
+  @UI.identification: [{ position: 60 }]
+  Price;
+
+  @UI.lineItem: [{ position: 60,label: 'Item Total', importance: #HIGH }]
+  @UI.identification: [{ position: 70 }]
+  ItemTotal;
+
+  @UI.lineItem: [{ position: 70,label: 'Information', importance: #LOW }]
+  @UI.identification: [{ position: 80 }]
+  Info;
+}

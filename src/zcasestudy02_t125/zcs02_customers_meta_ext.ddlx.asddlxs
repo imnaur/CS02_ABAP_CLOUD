@@ -1,0 +1,7 @@
+@Metadata.layer: #CUSTOMER
+annotate view ZCS02CUSTOMERS_R with
+{
+  @EndUserText.label: 'Customer ID'
+  @EndUserText.quickInfo: 'Customer Identification Number'
+  CustomerId;
+}

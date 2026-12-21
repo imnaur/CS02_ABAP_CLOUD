@@ -1,0 +1,76 @@
+@Metadata.layer: #CORE
+
+@UI.headerInfo: {
+  typeName: 'Address',
+  typeNamePlural: 'Addresses',
+  title: { type: #STANDARD, value: 'Street' },
+  typeImageUrl: 'sap-icon://addresses',
+  description: { type: #STANDARD, value: 'City' }
+}
+
+annotate entity ZC_CS02_ADDRESS with
+{
+  // Seitenaufbau
+  @UI.facet: [
+    {
+      id: 'Address',
+      purpose: #STANDARD,
+      type: #IDENTIFICATION_REFERENCE,
+      label: 'Address Data',
+      position: 10
+    }
+  ]
+
+  @UI.hidden: true
+  AddressId;
+
+  @UI.hidden: true
+  CustomerId;
+
+  // Adressdaten
+  @UI.lineItem: [{ position: 10, cssDefault.width: '16rem' }]
+  @UI.identification: [{ position: 10 }]
+  Street;
+
+  @UI.lineItem: [{ position: 20, cssDefault.width: '16rem' }]
+  @UI.identification: [{ position: 20 }]
+  Postcode;
+
+  @UI.lineItem: [{ position: 30, cssDefault.width: '16rem' }]
+  @UI.identification: [{ position: 30 }]
+  City;
+
+  @UI.lineItem: [{ position: 40, cssDefault.width: '16rem'}]
+  @UI.identification: [{ position: 40 }]
+  Country;
+
+  // Hauptadresse
+  @UI.lineItem: [{ position: 50, label: 'Main Address', cssDefault.width: '14rem' }]
+  @UI.identification: [{ position: 50, label: 'Main Address' }]
+  IsMain;
+
+  // Herkunft
+  @UI.hidden: true
+  Source;
+
+  @UI.lineItem: [{ position: 60, label: 'From', cssDefault.width: '14rem' }]
+  @UI.identification: [{ position: 60, label: 'From', cssDefault.width: '14rem' }]
+  @UI.textArrangement: #TEXT_ONLY
+  SourceText;
+
+  // Verwaltungsfelder
+  @UI.hidden: true
+  CreatedBy;
+
+  @UI.hidden: true
+  CreatedAt;
+
+  @UI.hidden: true
+  LastChangedBy;
+
+  @UI.hidden: true
+  LastChangedAt;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

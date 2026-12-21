@@ -1,0 +1,45 @@
+managed implementation in class ZBP_R_CS02_IMPORTS unique;
+strict ( 2 );
+with draft;
+extensible;
+define behavior for ZR_CS02_IMPORTS alias ImportRow
+persistent table zcs02_imports
+extensible
+draft table zcs02_imports_d
+etag master LocalLastChangedAt
+lock master total etag LastChangedAt
+authorization master ( global )
+{
+
+  update;
+  field ( readonly ) IsProcessed;
+
+  action Uebernehmen result [1] $self;
+  action Verwerfen   result [1] $self;
+
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Edit;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for zcs02_imports corresponding extensible
+    {
+      ImportID           = IMPORT_ID;
+      CustomerID         = CUSTOMER_ID;
+      CompanyName        = COMPANY_NAME;
+      Street             = STREET;
+      Postcode           = POSTCODE;
+      City               = CITY;
+      ContactType        = CONTACT_TYPE;
+      ContactValue       = CONTACT_VALUE;
+      IsProcessed        = IS_PROCESSED;
+      ErrorText          = ERROR_TEXT;
+      CreatedBy          = CREATED_BY;
+      CreatedAt          = CREATED_AT;
+      LastChangedBy      = LAST_CHANGED_BY;
+      LastChangedAt      = LAST_CHANGED_AT;
+      LocalLastChangedAt = LOCAL_LAST_CHANGED_AT;
+    }
+
+}

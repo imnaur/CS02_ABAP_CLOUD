@@ -1,0 +1,48 @@
+managed implementation in class zbp_r_cs02_settings unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZR_CS02_SETTINGS alias Settings
+persistent table zcs02_settings
+draft table zcs02_settings_d
+lock master
+total etag LastChangedAt
+authorization master ( global )
+etag master LocalLastChangedAt
+{
+  create;
+  update;
+
+  field ( mandatory : create, readonly : update ) SettingsId;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt;
+
+  validation validateRegex on save { create; field EmailRegex; }
+  validation validateFyStartMonth on save { create; field FyStartMonth; }
+
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare
+  {
+    validation validateRegex;
+    validation validateFyStartMonth;
+  }
+
+  mapping for zcs02_settings
+    {
+      SettingsId         = settings_id;
+      EmailRegex         = email_regex;
+      EmailCheckActive   = email_check_active;
+      DefaultLanguage    = default_language;
+      DefaultCountry     = default_country;
+      FyStartMonth       = fy_start_month;
+      VipCurrency        = vip_currency;
+      VipLimit           = vip_limit;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LastChangedBy      = last_changed_by;
+      LastChangedAt      = last_changed_at;
+      LocalLastChangedAt = local_last_changed_at;
+    }
+}

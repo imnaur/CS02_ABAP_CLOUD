@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZC_CS02_IMPORTS'
+@MappingRole: true
+define role ZC_CS02_IMPORTS {
+  grant select on ZC_CS02_IMPORTS
+  where INHERITING CONDITIONS FROM ENTITY ZR_CS02_IMPORTS REPLACING { ROOT WITH _BaseEntity };
+}

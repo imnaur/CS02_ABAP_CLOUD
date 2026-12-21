@@ -77,3 +77,50 @@ CLASS ltcl_mail_validation IMPLEMENTATION.
 
 ENDCLASS.
 
+**********************************************************************
+
+CLASS ltcl_validator_settings DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS:
+      custom_regex_accepts   FOR TESTING,
+      custom_regex_rejects   FOR TESTING,
+      invalid_regex_is_false FOR TESTING.
+
+ENDCLASS.
+
+
+CLASS ltcl_validator_settings IMPLEMENTATION.
+
+
+  METHOD custom_regex_accepts.
+
+    cl_abap_unit_assert=>assert_true( zcl_cs02_validator=>is_valid_email(
+                                        im_v_email = 'maxmustermann@firma.de'
+                                        im_v_regex = '^[a-z]+@firma\.de$' ) ).
+
+  ENDMETHOD.
+
+  METHOD custom_regex_rejects.
+
+* Mail address is correct, regex isn't
+    cl_abap_unit_assert=>assert_false( zcl_cs02_validator=>is_valid_email(
+                                        im_v_email = 'maxmustermann@icloud.com'
+                                        im_v_regex = '^[a-z]+@firma\.de$'
+                                      ) ).
+
+  ENDMETHOD.
+
+  METHOD invalid_regex_is_false.
+
+    cl_abap_unit_assert=>assert_false( zcl_cs02_validator=>is_valid_email(
+                                         im_v_email = 'maxmustermann@gmail.com'
+                                         im_v_regex = '[]'
+                                       ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.
+

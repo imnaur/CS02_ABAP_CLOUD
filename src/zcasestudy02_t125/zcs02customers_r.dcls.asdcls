@@ -1,0 +1,50 @@
+@EndUserText.label: 'Customer Postcode Access Control'
+@MappingRole: true
+
+define role ZCS02CUSTOMERS_R {
+
+    // CDS-Zugriffskontrolle
+    grant select on ZCS02CUSTOMERS_R
+        where ( Postcode ) =
+            aspect pfcg_auth(
+                ZCS2PCODE,
+                ZC2_PCODE,
+                ACTVT = '03'
+            );
+
+    // RAP Interface View
+    grant select on ZI_CS02_CUSTOMER
+        where ( Postcode ) =
+            aspect pfcg_auth(
+                ZCS2PCODE,
+                ZC2_PCODE,
+                ACTVT = '03'
+            );
+
+    // RAP Projection View
+    grant select on ZC_CS02_CUSTOMER
+        where inheriting conditions
+            from entity ZI_CS02_CUSTOMER;
+            
+    // Adressen über Kundenberechtigung prüfen
+    grant select on ZI_CS02_ADDRESS
+        where inheriting conditions
+            from entity ZI_CS02_CUSTOMER
+            replacing { ROOT WITH _Customer };
+
+    // Adressprojektion
+    grant select on ZC_CS02_ADDRESS
+        where inheriting conditions
+            from entity ZI_CS02_ADDRESS;
+            
+                // Kontakte über Kundenberechtigung prüfen
+    grant select on ZI_CS02_CONTACT
+        where inheriting conditions
+            from entity ZI_CS02_CUSTOMER
+            replacing { ROOT WITH _Customer };
+
+    // Kontaktprojektion
+    grant select on ZC_CS02_CONTACT
+        where inheriting conditions
+            from entity ZI_CS02_CONTACT;
+}

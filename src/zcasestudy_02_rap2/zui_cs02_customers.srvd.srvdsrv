@@ -1,0 +1,10 @@
+@EndUserText.label: 'Customer Management'
+define service ZUI_CS02_CUSTOMERS {
+  expose ZC_CS02_CUSTOMER       as Customers;
+  expose ZC_CS02_ADDRESS        as Addresses;
+  expose ZC_CS02_CONTACT        as Contacts;
+  expose ZI_CS02_POSTCODE_VH    as PostcodeVH;
+  expose ZI_CS02_CONTACTTYPE_VH as ContactTypeVH;
+  expose ZC_CS02_CUSTORDERS     as Orders;
+  expose ZC_CS02_ORDERITEMS     as Items;
+}

@@ -1,0 +1,39 @@
+@Metadata.layer: #CUSTOMER
+@UI.headerInfo: { typeName: 'Order', typeNamePlural: 'Orders',
+                  title: { type: #STANDARD, value: 'OrderId' },
+                  typeImageUrl: 'sap-icon://sales-order'  }
+annotate entity ZC_CS02_CUSTORDERS with
+
+{
+  @UI.facet: [
+  { id: 'General', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE,
+    label: 'Order', position: 10 },
+  { id: 'Items', purpose: #STANDARD, type: #LINEITEM_REFERENCE,
+    label: 'Items', position: 20, targetElement: '_Items' } ]
+
+  @UI.lineItem: [{ position: 10, cssDefault.width: '10rem' }]
+  @UI.identification: [{ position: 10 }]
+  OrderId;
+
+  @UI.lineItem: [{ position: 20, cssDefault.width: '10rem' }]
+  @UI.identification: [{ position: 20 }]
+  OrderDate;
+
+  @UI.lineItem: [{ position: 40, cssDefault.width: '10rem', criticality: 'StatusCriticality', criticalityRepresentation: #WITH_ICON }]
+  @UI.identification: [{ position: 40, criticality: 'StatusCriticality', criticalityRepresentation: #WITH_ICON }]
+  Status;
+  @UI.lineItem: [{ position: 40, label: 'Status Text' ,cssDefault.width: '10rem', criticality: 'StatusCriticality', criticalityRepresentation: #WITHOUT_ICON }]
+  @UI.identification: [{ position: 40, criticality: 'StatusCriticality', criticalityRepresentation: #WITHOUT_ICON }]
+  StatusText;
+
+  @UI.lineItem: [{ position: 30, cssDefault.width: '12rem' }]
+  @UI.identification: [{ position: 30 }]
+  OrderTotal;
+
+  @UI.lineItem: [{ position: 50, cssDefault.width: '12rem' }]
+  @UI.identification: [{ position: 50 }]
+  Discount;
+  @UI.lineItem: [{ position: 60, importance: #LOW }]
+  @UI.identification: [{ position: 60 }]
+  Info;
+}

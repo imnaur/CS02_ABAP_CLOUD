@@ -1,0 +1,120 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Exchange Rate', typeNamePlural: 'Exchange Rates',
+  typeImageUrl: 'sap-icon://lead',
+  title:       { type: #STANDARD, value: 'Kurst' },
+  description: { type: #STANDARD, value: 'Gdatu' }
+}
+@UI.presentationVariant: [{
+  sortOrder: [{ by: 'Gdatu', direction: #DESC }],
+  visualizations: [{ type: #AS_LINEITEM }]
+}]
+annotate view ZC_CS02_EXCH_RATE with
+{
+  @UI.facet: [ {
+    label: 'General Information',
+    id: 'GeneralInfo',
+    purpose: #STANDARD,
+    position: 10 ,
+    type: #IDENTIFICATION_REFERENCE},
+        { id: 'RateHeader', purpose: #HEADER, type: #DATAPOINT_REFERENCE,
+      targetQualifier: 'Rate', position: 10 },
+
+    { id: 'DateHeader', purpose: #HEADER, type: #DATAPOINT_REFERENCE,
+      targetQualifier: 'ValidFrom', position: 20 }
+
+  ]
+  @EndUserText.label: 'Course Type'
+  @UI.identification: [ {
+    position: 10, label: 'Course Type', cssDefault.width: '12rem'
+  } ]
+  @UI.lineItem: [ {
+    position: 10, label: 'Course Type', cssDefault.width: '12rem'
+  } ]
+  @UI.selectionField: [ {
+    position: 10
+  } ]
+  Kurst;
+
+  @EndUserText.label: 'Currency from'
+  @UI.identification: [ {
+    position: 20, label: 'Currency from', cssDefault.width: '8rem'
+  } ]
+  @UI.lineItem: [ {
+    position: 20, cssDefault.width: '8rem', label: 'Currency from'
+  } ]
+  @UI.selectionField: [ {
+    position: 20
+  } ]
+  Fcurr;
+
+  @EndUserText.label: 'Currency to'
+  @UI.identification: [ {
+    position: 30, cssDefault.width: '8rem', label: 'Currency to'
+  } ]
+  @UI.lineItem: [ {
+    position: 30, cssDefault.width: '8rem', label: 'Currency to'
+  } ]
+  @UI.selectionField: [ {
+    position: 30
+  } ]
+  Tcurr;
+
+  @EndUserText.label: 'Course Date'
+  @UI.identification: [ {
+    position: 40 ,
+    label: 'Course Date', cssDefault.width: '12rem'
+  } ]
+  @UI.lineItem: [ {
+    position: 40 ,
+    label: 'Course Date', cssDefault.width: '12rem'
+  } ]
+  @UI.selectionField: [ {
+    position: 40
+  } ]
+  @UI.dataPoint: { qualifier: 'ValidFrom', title: 'Valid From' }
+  Gdatu;
+
+  @EndUserText.label: 'Course'
+  @UI.identification: [ {
+    position: 50, cssDefault.width: '12rem', label: 'Course'
+  } ]
+  @UI.lineItem: [ {
+    position: 50, cssDefault.width: '12rem', label: 'Course'
+  } ]
+  @UI.dataPoint: { qualifier: 'Rate', title: 'Exchange Rate' }
+  Ukurs;
+
+  @EndUserText.label: 'Changing factor from'
+  @UI.identification: [ {
+    position: 60, cssDefault.width: '10rem', label: 'Changing factor from'
+  } ]
+  @UI.lineItem: [ {
+    position: 60, cssDefault.width: '10rem', label: 'Changing factor from', importance: #LOW
+  } ]
+  Ffact;
+
+  @EndUserText.label: 'Changing factor to'
+  @UI.identification: [ {
+    position: 70, cssDefault.width: '10rem', label: 'Changing factor to'
+  } ]
+  @UI.lineItem: [ {
+    position: 70, cssDefault.width: '10rem', label: 'Changing factor to', importance: #LOW
+  } ]
+  Tfact;
+
+  @UI.hidden: true
+  CreatedBy;
+
+  @UI.hidden: true
+  CreatedAt;
+
+  @UI.hidden: true
+  LastChangedBy;
+
+  @UI.hidden: true
+  changedat;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

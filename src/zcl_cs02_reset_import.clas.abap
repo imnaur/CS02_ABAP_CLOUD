@@ -7,6 +7,7 @@ CLASS zcl_cs02_reset_import IMPLEMENTATION.
 
   METHOD if_oo_adt_classrun~main.
 
+*    DELETE FROM zcs02_settings.
     DELETE FROM zcs02_imports.
     DELETE FROM zcs02_contact.
     DELETE FROM zcs02_address.

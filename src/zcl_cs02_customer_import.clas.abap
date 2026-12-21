@@ -5,20 +5,28 @@ CLASS zcl_cs02_customer_import DEFINITION PUBLIC FINAL CREATE PUBLIC .
     INTERFACES if_apj_dt_exec_object.
     INTERFACES if_apj_rt_exec_object.
 
+    CONSTANTS:
+      BEGIN OF gc_source,
+        import TYPE zcst2_source VALUE 'I',
+        manual TYPE zcst2_source VALUE 'M',
+      END OF gc_source.
+
     TYPES:
       BEGIN OF gty_s_result,
-        lines_read    TYPE i,
-        valid         TYPE i,
-        errors        TYPE i,
-        customers     TYPE i,
-        new_customers TYPE i,
-        addresses     TYPE i,
-        new_addresses TYPE i,
-        contacts      TYPE i,
-        new_contacts  TYPE i,
-        staged_errors TYPE i,
-        duplicates    TYPE i,
-        error_ids     TYPE zif_cs02_import_badi=>gty_t_ids,
+        lines_read        TYPE i,
+        valid             TYPE i,
+        errors            TYPE i,
+        customers         TYPE i,
+        new_customers     TYPE i,
+        addresses         TYPE i,
+        new_addresses     TYPE i,
+        contacts          TYPE i,
+        new_contacts      TYPE i,
+        staged_errors     TYPE i,
+        duplicates        TYPE i,
+        error_ids         TYPE zif_cs02_import_badi=>gty_t_ids,
+        deleted_contacts  TYPE i,
+        deleted_addresses TYPE i,
       END OF gty_s_result.
 
     METHODS run
@@ -26,7 +34,8 @@ CLASS zcl_cs02_customer_import DEFINITION PUBLIC FINAL CREATE PUBLIC .
       RAISING
                 cx_number_ranges
                 cx_uuid_error
-                zcx_cs02_import.
+                zcx_cs02_import
+                cx_sy_open_sql_db.
 
   PRIVATE SECTION.
     TYPES:
@@ -64,13 +73,16 @@ CLASS zcl_cs02_customer_import DEFINITION PUBLIC FINAL CREATE PUBLIC .
       END OF gty_s_contact,
 
 
-      gty_t_customers TYPE HASHED TABLE OF gty_s_customer
+
+      gty_t_customer_ids TYPE HASHED TABLE OF zcs02_customers-customer_id
+                        WITH UNIQUE KEY table_line,
+      gty_t_customers    TYPE HASHED TABLE OF gty_s_customer
                         WITH UNIQUE KEY company_name,
-      gty_t_addresses TYPE HASHED TABLE OF gty_s_address
+      gty_t_addresses    TYPE HASHED TABLE OF gty_s_address
                         WITH UNIQUE KEY customer_id street_key postcode,
-      gty_t_import    TYPE STANDARD TABLE OF gty_s_import
+      gty_t_import       TYPE STANDARD TABLE OF gty_s_import
                         WITH EMPTY KEY,
-      gty_t_contacts  TYPE HASHED TABLE OF gty_s_contact
+      gty_t_contacts     TYPE HASHED TABLE OF gty_s_contact
                         WITH UNIQUE KEY customer_id contact_type value_key.
 
     DATA ia_s_settings TYPE zcs02_settings.
@@ -173,7 +185,24 @@ CLASS zcl_cs02_customer_import DEFINITION PUBLIC FINAL CREATE PUBLIC .
                   im_v_text     TYPE csequence,
 
       call_badi
-        IMPORTING im_s_result TYPE gty_s_result.
+        IMPORTING im_s_result TYPE gty_s_result,
+
+      delete_obsolete_contacts
+        IMPORTING im_t_contacts       TYPE gty_t_contacts
+                  im_t_customers      TYPE gty_t_customers
+                  im_t_skip           TYPE gty_t_customer_ids
+        RETURNING VALUE(re_v_deleted) TYPE i,
+
+      delete_obsolete_addresses
+        IMPORTING im_t_addresses      TYPE gty_t_addresses
+                  im_t_customers      TYPE gty_t_customers
+                  im_t_skip           TYPE gty_t_customer_ids
+        RETURNING VALUE(re_v_deleted) TYPE i,
+
+      get_skip_customers
+        IMPORTING im_t_errors      TYPE gty_t_import
+                  im_t_customers   TYPE gty_t_customers
+        RETURNING VALUE(re_t_skip) TYPE gty_t_customer_ids.
 
 ENDCLASS.
 
@@ -181,33 +210,43 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
 
   METHOD if_apj_rt_exec_object~execute.
 
+    DATA lv_text TYPE string.
+
     TRY.
         DATA(lo_log) = cl_bali_log=>create_with_header(
                          cl_bali_header_setter=>create( object    = 'ZCS02_IMPORT'
                                                         subobject = 'RUN' ) ).
       CATCH cx_bali_runtime INTO DATA(lx_bali).
-        zcl_cs02_logger=>log_warning( |Job-Protokoll nicht verfügbar: { lx_bali->get_text( ) }| ).
+        zcl_cs02_logger=>log_warning( |{ TEXT-001 } { lx_bali->get_text( ) }| ).
     ENDTRY.
 
     TRY.
         DATA(ls_result) = run( ).
         COMMIT WORK.
+
+        MESSAGE i011(zcs02_import)
+        WITH ls_result-new_customers ls_result-staged_errors
+        INTO lv_text.
+
         add_job_text( im_o_log      = lo_log
                       im_v_severity = if_bali_constants=>c_severity_status
-                      im_v_text     = |{ ls_result-new_customers } neue Kunden, | &&
-                                      |{ ls_result-staged_errors } Zeilen im Wartebereich| ).
+                      im_v_text     = lv_text ).
         IF ls_result-staged_errors > 0.
+
+          MESSAGE i012(zcs02_import)
+          WITH ls_result-staged_errors INTO lv_text.
+
           add_job_text( im_o_log      = lo_log
                         im_v_severity = if_bali_constants=>c_severity_warning
-                        im_v_text     = |{ ls_result-staged_errors } fehlerhafte Zeilen, siehe ZCS02_IMPORTS| ).
+                        im_v_text     = lv_text ).
         ENDIF.
       CATCH cx_root INTO DATA(lx_error).
         ROLLBACK WORK.
-        zcl_cs02_logger=>log_error( |Import abgebrochen: { lx_error->get_text( ) }| ).
+        zcl_cs02_logger=>log_error( |{ TEXT-002 } { lx_error->get_text( ) }| ).
         COMMIT WORK.
         add_job_text( im_o_log      = lo_log
                       im_v_severity = if_bali_constants=>c_severity_error
-                      im_v_text     = |Import abgebrochen: { lx_error->get_text( ) }| ).
+                      im_v_text     = |{ TEXT-002 } { lx_error->get_text( ) }| ).
     ENDTRY.
 
     IF lo_log IS BOUND.
@@ -215,7 +254,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
           cl_bali_log_db=>get_instance( )->save_log( log = lo_log
                                                      assign_to_current_appl_job = abap_true ).
         CATCH cx_bali_runtime INTO lx_bali.
-          zcl_cs02_logger=>log_warning( |Job-Protokoll speichern fehlgeschlagen: { lx_bali->get_text( ) }| ).
+          zcl_cs02_logger=>log_warning( |{ TEXT-003 } { lx_bali->get_text( ) }| ).
           COMMIT WORK.
       ENDTRY.
     ENDIF.
@@ -233,7 +272,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
         COMMIT WORK.
       CATCH cx_root INTO DATA(lx_error).
         ROLLBACK WORK.
-        zcl_cs02_logger=>log_error( |Import abgebrochen: { lx_error->get_text( ) }| ).
+        zcl_cs02_logger=>log_error( |{ TEXT-002 } { lx_error->get_text( ) }| ).
         COMMIT WORK.
         out->write( |Import abgebrochen: { lx_error->get_text( ) }| ).
         RETURN.
@@ -248,6 +287,10 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
     out->write( |{ ls_result-contacts } Kontakte, davon { ls_result-new_contacts } neu| ).
 
     out->write( |{ ls_result-duplicates } Duplikate| ).
+
+    out->write( |{ ls_result-deleted_addresses } Adressen wurden gelöscht| ).
+
+    out->write( |{ ls_result-deleted_contacts } Kontakte wurden gelöscht| ).
 
     out->write( |{ ls_result-staged_errors } Zeilen in den Wartebereich| ).
 
@@ -310,12 +353,21 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
     mark_existing_customers( CHANGING ch_t_customers = lt_customers ).
     save_customers( CHANGING ch_t_customers = lt_customers ).
 
+    DATA(lt_skip) = get_skip_customers( im_t_errors    = lt_errors
+                                        im_t_customers = lt_customers ).
+
     DATA(lt_addresses) = build_addresses( im_t_imports = lt_valid im_t_customers = lt_customers ).
     mark_existing_addresses( CHANGING ch_t_addresses = lt_addresses ).
+    re_s_result-deleted_addresses = delete_obsolete_addresses( im_t_addresses = lt_addresses
+                                                               im_t_customers = lt_customers
+                                                               im_t_skip = lt_skip ).
     save_addresses( lt_addresses ).
 
     DATA(lt_contacts) = build_contacts( im_t_imports = lt_valid im_t_customers = lt_customers ).
     mark_existing_contacts( CHANGING ch_t_contacts = lt_contacts ).
+    re_s_result-deleted_contacts = delete_obsolete_contacts( im_t_contacts  = lt_contacts
+                                                             im_t_customers = lt_customers
+                                                             im_t_skip = lt_skip ).
     save_contacts( lt_contacts ).
 
     re_s_result-lines_read = lines( lt_lines ).
@@ -346,12 +398,14 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
 
     call_badi( re_s_result ).
 
-    zcl_cs02_logger=>log_info(  |Import: { re_s_result-lines_read } gelesen, | &&
-                                |{ re_s_result-new_customers } neue Kunden, | &&
-                                |{ re_s_result-new_addresses } neue Adressen, | &&
-                                |{ re_s_result-new_contacts } neue Kontakte, | &&
-                                |{ re_s_result-duplicates } Duplikate, | &&
-                                |{ re_s_result-staged_errors } in den Wartebereich| ).
+    zcl_cs02_logger=>log_info(  |{ TEXT-004 }: { re_s_result-lines_read } { TEXT-005 }, | &&
+                                |{ re_s_result-new_customers } { TEXT-006 }, | &&
+                                |{ re_s_result-new_addresses } { TEXT-007 }, | &&
+                                |{ re_s_result-new_contacts } { TEXT-008 }, | &&
+                                |{ re_s_result-duplicates } { TEXT-009 }, | &&
+                                |{ re_s_result-deleted_addresses } { TEXT-010 }, | &&
+                                |{ re_s_result-deleted_contacts } { TEXT-011 }, | &&
+                                |{ re_s_result-staged_errors } { TEXT-012 }| ).
   ENDMETHOD.
 
   METHOD load_settings.
@@ -687,6 +741,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
                       city                  = ls_address-city
                       country               = ia_s_settings-default_country
                       is_main               = lv_is_main
+                      source                = gc_source-import
                       created_by            = lv_user
                       created_at            = lv_now
                       last_changed_by       = lv_user
@@ -773,6 +828,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
                       contact_type          = ls_contact-contact_type
                       contact_value         = ls_contact-contact_value
                       is_favorite           = lv_is_favorite
+                      source                = gc_source-import
                       created_by            = lv_user
                       created_at            = lv_now
                       last_changed_by       = lv_user
@@ -872,6 +928,115 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
         im_v_new_addresses = im_s_result-new_addresses
         im_v_duplicates    = im_s_result-duplicates
         im_t_error_ids     = im_s_result-error_ids.
+
+  ENDMETHOD.
+
+  METHOD delete_obsolete_contacts.
+
+    DATA lt_delete      TYPE STANDARD TABLE OF zcs02_contact WITH EMPTY KEY.
+    DATA lv_text TYPE string.
+
+    IF im_t_customers IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT contact_id, customer_id, contact_type, contact_value
+      FROM zcs02_contact
+      FOR ALL ENTRIES IN @im_t_customers
+      WHERE customer_id = @im_t_customers-customer_id
+        AND source      = @gc_source-import
+      INTO TABLE @DATA(lt_existing).
+
+    LOOP AT lt_existing INTO DATA(ls_existing).
+
+      IF line_exists( im_t_skip[ table_line = ls_existing-customer_id ] ).
+        CONTINUE.
+      ENDIF.
+
+      IF line_exists( im_t_contacts[ customer_id  = ls_existing-customer_id
+                                     contact_type = ls_existing-contact_type
+                                     value_key    = to_lower( ls_existing-contact_value ) ] ).
+        CONTINUE.
+      ENDIF.
+
+      APPEND VALUE #( contact_id = ls_existing-contact_id ) TO lt_delete.
+
+      MESSAGE i013(zcs02_import)
+      WITH ls_existing-customer_id ls_existing-contact_type ls_existing-contact_value
+      INTO lv_text.
+
+      zcl_cs02_logger=>log_info( lv_text ).
+
+    ENDLOOP.
+
+    IF lt_delete IS NOT INITIAL.
+      DELETE zcs02_contact FROM TABLE @lt_delete.
+    ENDIF.
+
+    re_v_deleted = lines( lt_delete ).
+
+  ENDMETHOD.
+
+  METHOD delete_obsolete_addresses.
+
+    DATA lt_delete      TYPE STANDARD TABLE OF zcs02_address WITH EMPTY KEY.
+
+    DATA lv_text TYPE string.
+
+    IF im_t_customers IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT address_id, customer_id, street, postcode, city
+      FROM zcs02_address
+      FOR ALL ENTRIES IN @im_t_customers
+      WHERE customer_id = @im_t_customers-customer_id
+        AND source      = @gc_source-import
+      INTO TABLE @DATA(lt_existing).
+
+    LOOP AT lt_existing INTO DATA(ls_existing).
+
+      IF line_exists( im_t_skip[ table_line = ls_existing-customer_id ] ).
+        CONTINUE.
+      ENDIF.
+
+      IF line_exists( im_t_addresses[ customer_id = ls_existing-customer_id
+                                      street_key  = to_lower( ls_existing-street )
+                                      postcode    = ls_existing-postcode ] ).
+        CONTINUE.
+      ENDIF.
+
+      APPEND VALUE #( address_id = ls_existing-address_id ) TO lt_delete.
+
+      MESSAGE i014(zcs02_import)
+      WITH ls_existing-customer_id ls_existing-street ls_existing-postcode ls_existing-city
+      INTO lv_text.
+
+      zcl_cs02_logger=>log_info( lv_text ).
+
+    ENDLOOP.
+
+    IF lt_delete IS NOT INITIAL.
+      DELETE zcs02_address FROM TABLE @lt_delete.
+    ENDIF.
+
+    re_v_deleted = lines( lt_delete ).
+
+  ENDMETHOD.
+
+  METHOD get_skip_customers.
+
+    DATA lv_customer_id TYPE zcs02_customers-customer_id.
+
+    LOOP AT im_t_errors INTO DATA(ls_error).
+
+      lv_customer_id = VALUE #( im_t_customers[ company_name = ls_error-company ]-customer_id OPTIONAL ).
+
+      IF lv_customer_id IS NOT INITIAL.
+        INSERT lv_customer_id INTO TABLE re_t_skip.
+      ENDIF.
+
+    ENDLOOP.
 
   ENDMETHOD.
 

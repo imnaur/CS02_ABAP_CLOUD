@@ -10,6 +10,6 @@ define view entity ZI_CS02_LOGTYPE_VH as select distinct from zcs02_log
         when 'E' then 'Error'
         when 'W' then 'Warning'
         when 'I' then 'Info'
-        else 'Unbekannt'
+        else 'Unknown'
       end      as LogTypeText
 }

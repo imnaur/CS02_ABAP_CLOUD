@@ -1,0 +1,72 @@
+@Metadata.layer: #CORE
+
+@UI.headerInfo: {
+  typeName: 'Contact',
+  typeNamePlural: 'Contacts',
+  typeImageUrl: 'sap-icon://contacts',
+  title: { type: #STANDARD, value: 'ContactValue' }
+}
+
+annotate entity ZC_CS02_CONTACT with
+{
+  // Seitenaufbau
+  @UI.facet: [
+    {
+      id: 'Contact',
+      purpose: #STANDARD,
+      type: #IDENTIFICATION_REFERENCE,
+      label: 'Contact Data',
+      position: 10
+    }
+  ]
+
+  @UI.hidden: true
+  ContactId;
+
+  @UI.hidden: true
+  CustomerId;
+
+  // Kontaktart
+  @UI.lineItem: [{ position: 10, label: 'Contact Type', cssDefault.width: '10rem' }]
+  @UI.identification: [{ position: 10, label: 'Contact Type', cssDefault.width: '10rem' }]
+  @UI.textArrangement: #TEXT_ONLY
+  ContactType;
+
+  @UI.hidden: true
+  ContactTypeText;
+
+
+  // Kontaktwert
+  @UI.lineItem: [{ position: 20, cssDefault.width: '20rem' }]
+  @UI.identification: [{ position: 20 }]
+  ContactValue;
+
+  // Favorit
+  @UI.lineItem: [{ position: 30, label: 'Favorite', cssDefault.width: '12rem' }]
+  @UI.identification: [{ position: 30, label: 'Favorite' }]
+  IsFavorite;
+  // Herkunft
+  @UI.hidden: true
+  Source;
+
+  @UI.lineItem: [{ position: 40, label: 'From', cssDefault.width: '14rem' }]
+  @UI.identification: [{ position: 40, label: 'From', cssDefault.width: '14rem' }]
+  @UI.textArrangement: #TEXT_ONLY
+  SourceText;
+
+  // Verwaltungsfelder
+  @UI.hidden: true
+  CreatedBy;
+
+  @UI.hidden: true
+  CreatedAt;
+
+  @UI.hidden: true
+  LastChangedBy;
+
+  @UI.hidden: true
+  LastChangedAt;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

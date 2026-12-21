@@ -1,0 +1,57 @@
+projection;
+strict ( 2 );
+use draft;
+use side effects;
+
+define behavior for ZC_CS02_CUSTOMER alias Customer
+use etag
+{
+  use create;
+  use update;
+  use delete;
+
+  // Draft-Aktionen
+  use action Edit;
+  use action Activate;
+  use action Discard;
+  use action Resume;
+  use action Prepare;
+
+  // Untergeordnete Entitäten
+  use association _Addresses { create; with draft; }
+  use association _Contacts { create; with draft; }
+  use association _Orders { with draft; }
+}
+
+define behavior for ZC_CS02_ADDRESS alias Address
+use etag
+{
+  use update;
+  use delete;
+
+  use association _Customer { with draft; }
+}
+
+define behavior for ZC_CS02_CONTACT alias Contact
+use etag
+{
+  use update;
+  use delete;
+
+  use association _Customer { with draft; }
+}
+
+define behavior for ZC_CS02_CUSTORDERS alias Orders
+use etag
+{
+  use association _Customer { with draft; }
+  use association _Items { with draft; }
+}
+
+define behavior for ZC_CS02_ORDERITEMS alias OrderItems
+use etag
+{
+  use association _Order { with draft; }
+  use association _Customer { with draft; }
+
+}

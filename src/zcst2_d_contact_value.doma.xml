@@ -8,6 +8,7 @@
     <DATATYPE>CHAR</DATATYPE>
     <LENG>000060</LENG>
     <OUTPUTLEN>000060</OUTPUTLEN>
+    <LOWERCASE>X</LOWERCASE>
     <DDTEXT>Telephone number, email address, fax number,...</DDTEXT>
     <DOMMASTER>E</DOMMASTER>
    </DD01V>

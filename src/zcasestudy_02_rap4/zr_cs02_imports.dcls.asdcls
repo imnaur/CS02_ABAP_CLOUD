@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZR_CS02_IMPORTS'
+@MappingRole: true
+define role ZR_CS02_IMPORTS {
+  grant select on ZR_CS02_IMPORTS
+  where TRUE;
+}

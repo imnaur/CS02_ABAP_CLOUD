@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZC_CS02_EXCH_RATE'
+@MappingRole: true
+define role ZC_CS02_EXCH_RATE {
+  grant select on ZC_CS02_EXCH_RATE
+  where INHERITING CONDITIONS FROM ENTITY ZR_CS02_EXCH_RATE REPLACING { ROOT WITH _BaseEntity };
+}

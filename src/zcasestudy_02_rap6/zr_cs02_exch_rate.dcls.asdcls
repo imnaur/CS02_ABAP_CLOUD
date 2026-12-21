@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZR_CS02_EXCH_RATE'
+@MappingRole: true
+define role ZR_CS02_EXCH_RATE {
+  grant select on ZR_CS02_EXCH_RATE
+  where TRUE;
+}

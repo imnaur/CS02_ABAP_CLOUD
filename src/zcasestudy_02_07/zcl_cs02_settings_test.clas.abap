@@ -32,7 +32,8 @@ CLASS zcl_cs02_settings_test IMPLEMENTATION.
     " Testdaten vorbereiten
     DATA(ls_settings) = VALUE zcs02_settings(
       client             = sy-mandt
-      email_regex        = '^XYZ$'
+      settings_id        = 1
+      email_regex        = '^[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$'
       email_check_active = abap_true
       default_language   = 'D'
       default_country    = 'DE'
@@ -62,6 +63,19 @@ CLASS zcl_cs02_settings_test IMPLEMENTATION.
         out->write( lx_sql->get_text( ) ).
 
     ENDTRY.
+
+*    SELECT SINGLE * FROM zcs02_settings
+*      WHERE settings_id = @space
+*      INTO @DATA(ls_settings).
+*
+*    IF sy-subrc = 0.
+*      DELETE zcs02_settings FROM @ls_settings.
+*      ls_settings-settings_id = '1'.
+*      INSERT zcs02_settings FROM @ls_settings.
+*      out->write( |Settings-Zeile auf ID 1 umgestellt (subrc { sy-subrc })| ).
+*    ELSE.
+*      out->write( 'Keine Zeile mit leerer ID gefunden' ).
+*    ENDIF.
 
   ENDMETHOD.
 

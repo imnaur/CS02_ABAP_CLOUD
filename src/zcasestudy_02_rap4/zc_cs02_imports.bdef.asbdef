@@ -1,0 +1,20 @@
+projection implementation in class ZBP_C_CS02_IMPORTS unique;
+strict ( 2 );
+extensible;
+use draft;
+use side effects;
+define behavior for ZC_CS02_IMPORTS alias ImportRow
+extensible
+use etag
+{
+  use update;
+  use action Uebernehmen;
+  use action Verwerfen;
+
+  use action Edit;
+  use action Activate;
+  use action Discard;
+  use action Resume;
+  use action Prepare;
+
+}

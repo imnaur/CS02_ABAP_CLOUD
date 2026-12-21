@@ -1,0 +1,6 @@
+@EndUserText.label: 'Service definition for customer orders'
+define service ZUI_CS02_CUSTORDERS {
+  expose ZI_CS02_CUSTOMER   as Customer;
+  expose ZCS02CUST_ORDERS_R as CustomerOrders;
+  expose ZCS02ORDERITEMS_R  as OrderItems;
+}

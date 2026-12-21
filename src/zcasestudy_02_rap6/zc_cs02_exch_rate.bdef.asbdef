@@ -1,0 +1,20 @@
+projection implementation in class ZBP_C_CS02_EXCH_RATE unique;
+strict ( 2 );
+extensible;
+use draft;
+use side effects;
+define behavior for ZC_CS02_EXCH_RATE alias ZcCs02ExchRate
+extensible
+use etag
+{
+  use create;
+  use update;
+  use delete;
+
+  use action Edit;
+  use action Activate;
+  use action Discard;
+  use action Resume;
+  use action Prepare;
+
+}
