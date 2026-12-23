@@ -27,6 +27,7 @@ CLASS zcl_cs02_customer_import DEFINITION PUBLIC FINAL CREATE PUBLIC .
         error_ids         TYPE zif_cs02_import_badi=>gty_t_ids,
         deleted_contacts  TYPE i,
         deleted_addresses TYPE i,
+        promoted_mains    TYPE i,
       END OF gty_s_result.
 
     METHODS run
@@ -202,7 +203,11 @@ CLASS zcl_cs02_customer_import DEFINITION PUBLIC FINAL CREATE PUBLIC .
       get_skip_customers
         IMPORTING im_t_errors      TYPE gty_t_import
                   im_t_customers   TYPE gty_t_customers
-        RETURNING VALUE(re_t_skip) TYPE gty_t_customer_ids.
+        RETURNING VALUE(re_t_skip) TYPE gty_t_customer_ids,
+
+      ensure_main_address
+        IMPORTING im_t_customers       TYPE gty_t_customers
+        RETURNING VALUE(re_v_promoted) TYPE i.
 
 ENDCLASS.
 
@@ -294,6 +299,8 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
 
     out->write( |{ ls_result-staged_errors } Zeilen in den Wartebereich| ).
 
+    out->write( |{ ls_result-promoted_mains } Adressen zur Hauptadresse gemacht| ).
+
   ENDMETHOD.
 
   METHOD run.
@@ -362,6 +369,8 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
                                                                im_t_customers = lt_customers
                                                                im_t_skip = lt_skip ).
     save_addresses( lt_addresses ).
+
+    re_s_result-promoted_mains = ensure_main_address( lt_customers ).
 
     DATA(lt_contacts) = build_contacts( im_t_imports = lt_valid im_t_customers = lt_customers ).
     mark_existing_contacts( CHANGING ch_t_contacts = lt_contacts ).
@@ -1035,6 +1044,56 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
       IF lv_customer_id IS NOT INITIAL.
         INSERT lv_customer_id INTO TABLE re_t_skip.
       ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD ensure_main_address.
+
+    DATA lt_with_main TYPE HASHED TABLE OF zcs02_address-customer_id WITH UNIQUE KEY table_line.
+    DATA lv_now       TYPE timestampl.
+    DATA lv_text      TYPE string.
+
+    IF im_t_customers IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT address_id, customer_id, street, postcode, is_main, created_at
+      FROM zcs02_address
+      FOR ALL ENTRIES IN @im_t_customers
+      WHERE customer_id = @im_t_customers-customer_id
+      INTO TABLE @DATA(lt_addresses).
+
+    SORT lt_addresses BY customer_id created_at address_id.
+
+    LOOP AT lt_addresses INTO DATA(ls_address) WHERE is_main = abap_true.
+      INSERT ls_address-customer_id INTO TABLE lt_with_main.
+    ENDLOOP.
+
+    GET TIME STAMP FIELD lv_now.
+    DATA(lv_user) = cl_abap_context_info=>get_user_technical_name( ).
+
+    LOOP AT lt_addresses INTO ls_address WHERE is_main = abap_false.
+
+      INSERT ls_address-customer_id INTO TABLE lt_with_main.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+
+      UPDATE zcs02_address
+        SET is_main               = @abap_true,
+            last_changed_by       = @lv_user,
+            last_changed_at       = @lv_now,
+            local_last_changed_at = @lv_now
+        WHERE address_id = @ls_address-address_id.
+
+      re_v_promoted += 1.
+
+      MESSAGE i027(zcs02_import)
+        WITH ls_address-customer_id ls_address-street ls_address-postcode
+        INTO lv_text.
+      zcl_cs02_logger=>log_info( lv_text ).
 
     ENDLOOP.
 

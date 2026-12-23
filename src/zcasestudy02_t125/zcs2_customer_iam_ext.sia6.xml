@@ -43,19 +43,6 @@
         <STATUS>U</STATUS>
         <VALUES>
          <item>
-          <FIELD>ZC2_PCODE</FIELD>
-          <VALUE>22000-22200</VALUE>
-          <VALUES>
-           <item>
-            <UUID>6rfgOYo4H+G/pN3sKEqgXA==</UUID>
-            <LOW_VALUE>22000</LOW_VALUE>
-            <HIGH_VALUE>22200</HIGH_VALUE>
-           </item>
-          </VALUES>
-          <TEXT>Postcode</TEXT>
-          <STATUS>U</STATUS>
-         </item>
-         <item>
           <FIELD>ACTVT</FIELD>
           <VALUE>Display</VALUE>
           <VALUES>
@@ -67,6 +54,19 @@
           <TEXT>Activity</TEXT>
           <STATUS>U</STATUS>
           <IS_ACTVT>X</IS_ACTVT>
+         </item>
+         <item>
+          <FIELD>ZC2_PCODE</FIELD>
+          <VALUE>22000-22200</VALUE>
+          <VALUES>
+           <item>
+            <UUID>6rfgOYo4H+G/pN3sKEqgXA==</UUID>
+            <LOW_VALUE>22000</LOW_VALUE>
+            <HIGH_VALUE>22200</HIGH_VALUE>
+           </item>
+          </VALUES>
+          <TEXT>Postcode</TEXT>
+          <STATUS>U</STATUS>
          </item>
         </VALUES>
        </item>

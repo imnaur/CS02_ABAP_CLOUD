@@ -1,3 +1,35 @@
+CLASS lhc_orders DEFINITION INHERITING FROM cl_abap_behavior_handler.
+
+  PRIVATE SECTION.
+
+    METHODS setInitialValues FOR DETERMINE ON MODIFY
+       keys FOR Orders~setInitialValues.
+
+ENDCLASS.
+
+CLASS lhc_orders IMPLEMENTATION.
+
+  METHOD setInitialValues.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Orders
+    FIELDS ( Status OrderDate ) WITH CORRESPONDING #( keys )
+    RESULT DATA(orders).
+
+    MODIFY ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Orders
+    UPDATE FIELDS ( Status OrderDate )
+    WITH VALUE #( FOR o IN orders
+                  WHERE ( Status IS INITIAL )
+                  ( %tky = o-%tky
+                  Status = 'BN'
+                  OrderDate = cl_abap_context_info=>get_system_date(  ) )  ) .
+
+  ENDMETHOD.
+
+
+ENDCLASS.
+
 CLASS lhc_contact DEFINITION INHERITING FROM cl_abap_behavior_handler.
 
   PRIVATE SECTION.
@@ -118,6 +150,8 @@ CLASS lhc_address DEFINITION INHERITING FROM cl_abap_behavior_handler.
        keys FOR Address~SetSource.
     METHODS SetMainAddress FOR DETERMINE ON MODIFY
        keys FOR Address~SetMainAddress.
+    METHODS SetInitialMainAddress FOR DETERMINE ON MODIFY
+       keys FOR Address~SetInitialMainAddress.
     METHODS SetCity FOR DETERMINE ON MODIFY
        keys FOR Address~SetCity.
     METHODS ValidatePostcode FOR VALIDATE ON SAVE
@@ -333,8 +367,10 @@ CLASS lhc_address IMPLEMENTATION.
         %state_area = 'VALIDATE_POSTCODE'
         %path-Customer-%tky = VALUE #(
           lt_customer_links[
-            source-%tky = ls_address-%tky
-          ]-target-%tky OPTIONAL )
+             KEY id COMPONENTS
+         source-%tky = ls_address-%tky
+               ]-target-%tky OPTIONAL
+               )
         %msg = new_message_with_text(
           severity = if_abap_behv_message=>severity-error
           text     = lv_message )
@@ -346,22 +382,73 @@ CLASS lhc_address IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD setinitialmainaddress.
+    " Kundenbezug ermitteln
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+      ENTITY Address BY \_Customer
+      FROM CORRESPONDING #( keys )
+      LINK DATA(lt_customer_links).
+
+    LOOP AT lt_customer_links INTO DATA(ls_customer_link).
+
+      " Adressen des Kunden lesen
+      READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+        ENTITY Customer BY \_Addresses
+        FIELDS ( IsMain )
+        WITH VALUE #( (
+          %tky = ls_customer_link-target-%tky
+        ) )
+        RESULT DATA(lt_customer_addresses).
+
+      " Vorhandene Hauptadresse prüfen
+      IF lt_customer_addresses IS INITIAL
+        OR line_exists(
+          lt_customer_addresses[ IsMain = abap_true ] ).
+
+        CONTINUE.
+
+      ENDIF.
+
+      " Neue Adresse als Hauptadresse setzen
+      MODIFY ENTITIES OF zi_cs02_customer IN LOCAL MODE
+        ENTITY Address
+        UPDATE FIELDS ( IsMain )
+        WITH VALUE #( (
+          %tky   = ls_customer_link-source-%tky
+          IsMain = abap_true
+        ) ).
+
+    ENDLOOP.
+  ENDMETHOD.
+
 ENDCLASS.
 
 CLASS lhc_Customer DEFINITION INHERITING FROM cl_abap_behavior_handler.
   PRIVATE SECTION.
+
+    METHODS ValidateMainAddress FOR VALIDATE ON SAVE
+       keys FOR Customer~ValidateMainAddress.
 
     METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
       keys REQUEST requested_authorizations FOR Customer RESULT result.
 
     METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
       REQUEST requested_authorizations FOR Customer RESULT result.
+
+    METHODS get_global_features FOR GLOBAL FEATURES
+      IMPORTING REQUEST requested_features FOR Customer
+      RESULT result.
+
     METHODS calcSalesVolumeTarget FOR DETERMINE ON SAVE
        keys FOR Customer~calcSalesVolumeTarget.
+
     METHODS setVip FOR DETERMINE ON MODIFY
        keys FOR Customer~setVip.
 
-
+    METHODS showStatistics FOR MODIFY
+       keys FOR ACTION Customer~showStatistics.
+    METHODS cancelUndeliveredOrders FOR MODIFY
+       keys FOR ACTION Customer~cancelUndeliveredOrders.
 
 ENDCLASS.
 
@@ -372,6 +459,8 @@ CLASS lhc_Customer IMPLEMENTATION.
 
   METHOD get_global_authorizations.
   ENDMETHOD.
+
+
 
   METHOD calcSalesVolumeTarget.
 
@@ -446,6 +535,168 @@ CLASS lhc_Customer IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD validatemainaddress.
+    LOOP AT keys INTO DATA(ls_key).
+
+      " Alte Meldungen zurücksetzen
+      APPEND VALUE #(
+        %tky        = ls_key-%tky
+        %state_area = 'VALIDATE_MAIN_ADDRESS'
+      ) TO reported-customer.
+
+      " Adressen des Kunden lesen
+      READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+        ENTITY Customer BY \_Addresses
+        FIELDS ( IsMain )
+        WITH VALUE #( (
+          %tky = ls_key-%tky
+        ) )
+        RESULT DATA(lt_addresses).
+
+      " Nur Hauptadressen berücksichtigen
+      DELETE lt_addresses WHERE IsMain <> abap_true.
+
+      " Genau eine Hauptadresse prüfen
+      IF lines( lt_addresses ) <> 1.
+
+        APPEND VALUE #(
+          %tky = ls_key-%tky
+        ) TO failed-customer.
+
+        APPEND VALUE #(
+          %tky        = ls_key-%tky
+          %state_area = 'VALIDATE_MAIN_ADDRESS'
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text     = 'Der Kunde muss genau eine Hauptadresse haben.'
+          )
+        ) TO reported-customer.
+
+      ENDIF.
+
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD showStatistics.
+
+    AUTHORITY-CHECK OBJECT 'ZCS2STAT' ID 'ACTVT' FIELD '16'.
+    IF sy-subrc <> 0.
+      LOOP AT keys INTO DATA(ls_auth_key).
+        APPEND VALUE #( %tky = ls_auth_key-%tky ) TO failed-customer.
+        APPEND VALUE #( %tky = ls_auth_key-%tky
+                        %msg = new_message( id       = 'ZCS02_IMPORT'
+                                            number   = '028'
+                                            severity = if_abap_behv_message=>severity-error ) )
+               TO reported-customer.
+      ENDLOOP.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        DATA(lo_stat) = zcl_statistics02_factory=>get_instance( ).
+      CATCH zcx_cs02_statistics INTO DATA(lx_stat).
+        LOOP AT keys INTO DATA(ls_error_key).
+          APPEND VALUE #( %tky = ls_error_key-%tky
+                          %msg = new_message( id       = 'ZCS02_IMPORT'
+                                              number   = lx_stat->if_t100_message~t100key-msgno
+                                              severity = if_abap_behv_message=>severity-error
+                                              v1       = lx_stat->mv_class
+                                              v2       = lx_stat->mv_interface ) )
+                 TO reported-customer.
+        ENDLOOP.
+        RETURN.
+    ENDTRY.
+
+    DATA(lv_day) = lo_stat->day_sales( ).
+
+    LOOP AT keys INTO DATA(ls_key).
+      DATA(lv_avg) = lo_stat->average_sales( ls_key-CustomerId ).
+      DATA(lv_max) = lo_stat->max_sales( ls_key-CustomerId ).
+
+      APPEND VALUE #( %tky = ls_key-%tky
+                      %msg = new_message( id       = 'ZCS02_IMPORT'
+                                          number   = '026'
+                                          severity = if_abap_behv_message=>severity-information
+                                          v1       = ls_key-CustomerId
+                                          v2       = |{ lv_avg NUMBER = USER }|
+                                          v3       = |{ lv_max NUMBER = USER }|
+                                          v4       = |{ lv_day NUMBER = USER }| ) )
+             TO reported-customer.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD get_global_features.
+
+    AUTHORITY-CHECK OBJECT 'ZCS2STAT' ID 'ACTVT' FIELD '16'.
+
+    result-%action-showStatistics = COND #( WHEN sy-subrc = 0
+                                            THEN if_abap_behv=>fc-o-enabled
+                                            ELSE if_abap_behv=>fc-o-disabled ).
+  ENDMETHOD.
+
+  METHOD cancelUndeliveredOrders.
+
+    CONSTANTS: lc_delivered TYPE zcs02_status VALUE 'BA',
+               lc_canceled  TYPE zcs02_status VALUE 'ST'.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Customer BY \_Orders
+    FIELDS ( CustomerId Status OrderTotal Discount )
+    WITH CORRESPONDING #( keys )
+    RESULT DATA(orders).
+
+    DATA(to_cancel) = orders.
+    DELETE to_cancel WHERE Status = lc_delivered OR Status = lc_canceled.
+
+
+    DATA customer_updates TYPE TABLE FOR UPDATE zi_cs02_customer\\Customer.
+    LOOP AT keys INTO DATA(k).
+      DATA(cnt) = REDUCE i( INIT n = 0
+                            FOR o IN to_cancel
+                            WHERE ( CustomerId = k-CustomerId )
+                            NEXT n += 1 ).
+
+      IF cnt = 0.
+        APPEND VALUE #( %tky = k-%tky
+                        %msg = new_message_with_text(
+                                 severity = if_abap_behv_message=>severity-warning
+                                 text     = 'There are no orders to cancel.' ) )
+               TO reported-customer.
+        CONTINUE.
+      ENDIF.
+
+      APPEND VALUE #( %tky        = k-%tky
+                      SalesVolume = REDUCE #(
+                        INIT sum = CONV decfloat34( 0 )
+                        FOR o IN orders
+                        WHERE ( CustomerId = k-CustomerId AND Status = lc_delivered )
+                        NEXT sum += o-OrderTotal * ( 100 - o-Discount ) / 100 ) )
+             TO customer_updates.
+
+      APPEND VALUE #( %tky = k-%tky
+                      %msg = new_message_with_text(
+                               severity = if_abap_behv_message=>severity-warning
+                               text     = |{ cnt } order(s) will be cancelled.| ) )
+             TO reported-customer.
+
+      APPEND VALUE #( %tky = k-%tky
+                %msg = new_message_with_text(
+                         severity = if_abap_behv_message=>severity-warning
+                         text     = 'Delivered orders are not cancelled.' ) )
+       TO reported-customer.
+    ENDLOOP.
+
+    MODIFY ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Orders
+      UPDATE FIELDS ( Status )
+      WITH VALUE #( FOR o IN to_cancel ( %tky = o-%tky Status = lc_canceled ) )
+    ENTITY Customer
+      UPDATE FIELDS ( SalesVolume )
+      WITH customer_updates.
+
+  ENDMETHOD.
+
 ENDCLASS.
 
 
@@ -492,6 +743,39 @@ CLASS lsc_zi_cs02_customer IMPLEMENTATION.
 
     ENDLOOP.
 
+    " Neue Bestellnummer beim Speichern erzeugen
+    LOOP AT mapped-orders ASSIGNING FIELD-SYMBOL(<ls_order>).
+      TRY.
+          <ls_order>-%key-OrderId =
+            zcl_cs02_number_generator=>get_order_number( ).
+
+        CATCH cx_number_ranges INTO DATA(lx_order_error).
+          APPEND VALUE #( %pid = <ls_order>-%pre-%pid ) TO failed-orders.
+          APPEND VALUE #(
+            %pid = <ls_order>-%pre-%pid
+            %msg = new_message_with_text(
+                     severity = if_abap_behv_message=>severity-error
+                     text     = lx_order_error->get_text( ) ) ) TO reported-orders.
+          RETURN.
+      ENDTRY.
+      <ls_order>-%key-CustomerId = <ls_order>-%tmp-CustomerId.
+    ENDLOOP.
+
+    " Positionsnummern vergeben (10, 20, 30 ... je Bestellung)
+*    DATA: lv_last_order TYPE zcst2_order_id,
+*          lv_item_no    TYPE i.
+*
+*    LOOP AT mapped-orderitems ASSIGNING FIELD-SYMBOL(<ls_item>).
+*      IF <ls_item>-OrderId <> lv_last_order.
+*        lv_last_order = <ls_item>-orderid.
+*        lv_item_no    = 0.
+*      ENDIF.
+*
+*      lv_item_no += 10.
+*
+*      <ls_item>-%key-orderid   = <ls_item>-orderid.
+*      <ls_item>-%key-orderitem = |{ lv_item_no WIDTH = 3 PAD = '0' ALIGN = RIGHT }|.
+*    ENDLOOP.
   ENDMETHOD.
 
   METHOD save_modified.

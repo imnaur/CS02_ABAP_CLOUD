@@ -47,4 +47,32 @@ define role ZCS02CUSTOMERS_R {
     grant select on ZC_CS02_CONTACT
         where inheriting conditions
             from entity ZI_CS02_CONTACT;
+            
+                // Bestellungen über Kundenberechtigung prüfen
+    grant select on ZCS02CUST_ORDERS_R
+        where inheriting conditions
+            from entity ZI_CS02_CUSTOMER
+            replacing { ROOT WITH _Customer };
+
+    // Bestellprojektion
+    grant select on ZC_CS02_CUSTORDERS
+        where inheriting conditions
+            from entity ZCS02CUST_ORDERS_R;
+
+    // Bestellpositionen über Kundenberechtigung prüfen
+    grant select on ZCS02ORDERITEMS_R
+        where inheriting conditions
+            from entity ZI_CS02_CUSTOMER
+            replacing { ROOT WITH _Customer };
+
+    // Bestellpositionsprojektion
+    grant select on ZC_CS02_ORDERITEMS
+        where inheriting conditions
+            from entity ZCS02ORDERITEMS_R;
+            
+                // Parametrisierte Bestellungen
+    grant select on ZCST2CUST_ORDERS_R
+        where inheriting conditions
+            from entity ZCS02CUSTOMERS_R
+            replacing { ROOT WITH _Customer };
 }

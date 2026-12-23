@@ -35,6 +35,8 @@ p_customerid : zcst2_customer_id
       local_last_changed_at as LocalLastChangedAt,
       // Kundenassotiation
       _Customer
+      
+      
 }
 
 where customer_id = $parameters.p_customerid

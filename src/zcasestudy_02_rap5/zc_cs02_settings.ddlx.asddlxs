@@ -25,8 +25,12 @@ annotate entity ZC_CS02_SETTINGS with
   @UI.fieldGroup: [{ qualifier: 'Email', position: 20, label: 'Own Regex (empty = standard)' }]
   EmailRegex;
 
+  @EndUserText.label: 'Language'
   @UI.lineItem:   [{ position: 30 }]
   @UI.fieldGroup: [{ qualifier: 'Defaults', position: 10, label: 'Default Language' }]
+  @Consumption.valueHelpDefinition: [{
+      entity: { name: 'I_Language', element: 'Language' },
+      useForValidation: true }]
   DefaultLanguage;
 
   @UI.lineItem:   [{ position: 40 }]
@@ -37,7 +41,7 @@ annotate entity ZC_CS02_SETTINGS with
   @UI.fieldGroup: [{ qualifier: 'FiscalYear', position: 10, label: 'Start Month (01-12)' }]
   FyStartMonth;
 
-    @EndUserText.label: 'VIP Limit'
+  @EndUserText.label: 'VIP Limit'
   @UI.lineItem: [{ position: 60 }]
   @UI.fieldGroup: [{ qualifier: 'Vip', position: 10, label: 'VIP Limit' }]
   VipLimit;

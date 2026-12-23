@@ -1,0 +1,58 @@
+managed implementation in class ZBP_R_CS02_STATISTIC unique;
+strict ( 2 );
+with draft;
+extensible;
+define behavior for ZR_CS02_STATISTIC alias Statistic
+persistent table ZCS02_STATISTIC
+extensible
+draft table ZCS02_STTISTIC_D
+etag master LocalLastChangedAt
+lock master total etag LastChangedAt
+authorization master( global )
+{
+  field ( readonly )
+   StatID,
+   CreatedBy,
+   CreatedAt,
+   LastChangedBy,
+   LastChangedAt,
+   LocalLastChangedAt;
+
+  field ( numbering : managed )
+   StatID;
+
+  create;
+  update;
+  delete;
+
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Edit;
+  draft action Resume;
+
+  draft determine action Prepare
+  {
+    validation validateClass;
+    validation validateOneActive;
+    validation validateDuplicate;
+  }
+
+  validation validateClass     on save { create; field InterfaceName, ClassName; }
+  validation validateOneActive on save { create; field InterfaceName, IsActive; }
+  validation validateDuplicate on save { create; field InterfaceName, ClassName; }
+
+  mapping for ZCS02_STATISTIC corresponding extensible
+  {
+    StatID = STAT_ID;
+    InterfaceName = INTERFACE_NAME;
+    ClassName = CLASS_NAME;
+    IsActive = IS_ACTIVE;
+    Description = DESCRIPTION;
+    CreatedBy = CREATED_BY;
+    CreatedAt = CREATED_AT;
+    LastChangedBy = LAST_CHANGED_BY;
+    LastChangedAt = LAST_CHANGED_AT;
+    LocalLastChangedAt = LOCAL_LAST_CHANGED_AT;
+  }
+
+}

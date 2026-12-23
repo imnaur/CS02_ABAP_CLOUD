@@ -19,16 +19,21 @@ annotate entity ZC_CS02_CUSTORDERS with
   @UI.identification: [{ position: 20 }]
   OrderDate;
 
-  @UI.lineItem: [{ position: 40, cssDefault.width: '10rem', criticality: 'StatusCriticality', criticalityRepresentation: #WITH_ICON }]
-  @UI.identification: [{ position: 40, criticality: 'StatusCriticality', criticalityRepresentation: #WITH_ICON }]
-  Status;
-  @UI.lineItem: [{ position: 40, label: 'Status Text' ,cssDefault.width: '10rem', criticality: 'StatusCriticality', criticalityRepresentation: #WITHOUT_ICON }]
-  @UI.identification: [{ position: 40, criticality: 'StatusCriticality', criticalityRepresentation: #WITHOUT_ICON }]
-  StatusText;
-
   @UI.lineItem: [{ position: 30, cssDefault.width: '12rem' }]
   @UI.identification: [{ position: 30 }]
   OrderTotal;
+
+  @UI.lineItem: [{ position: 40, label: 'Status', cssDefault.width: '10rem',
+                   criticality: 'StatusCriticality',
+                   criticalityRepresentation: #WITH_ICON }]
+  @UI.identification: [{ position: 30, label: 'Status', criticality: 'StatusCriticality',
+                   criticalityRepresentation: #WITH_ICON }]
+  @UI.textArrangement: #TEXT_LAST
+  @Consumption.valueHelpDefinition: [{
+      entity: { name: 'ZI_CS02_STATUS_VH', element: 'Status' },
+      useForValidation: true }]
+  Status;
+
 
   @UI.lineItem: [{ position: 50, cssDefault.width: '12rem' }]
   @UI.identification: [{ position: 50 }]

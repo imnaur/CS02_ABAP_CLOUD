@@ -25,6 +25,14 @@ late numbering
   {
     validation Address~ValidatePostcode;
     validation Contact~validateEmail;
+    validation ( always ) ValidateMainAddress;
+  }
+
+  // Hauptadresse prüfen
+  validation ValidateMainAddress on save
+  {
+    create;
+    update;
   }
   side effects
   {
@@ -32,6 +40,8 @@ late numbering
     entity _Addresses affects entity _Addresses;
     entity _Contacts affects entity _Contacts;
     field SalesVolume affects field zzvip;
+    action cancelUndeliveredOrders affects entity _Orders, field SalesVolume;
+
   }
 
   determination calcSalesVolumeTarget on save
@@ -40,6 +50,10 @@ late numbering
     field SalesVolume, Currency, CurrencyTarget;
   }
   determination setVip on modify { create; field SalesVolume; }
+
+  action ( features : global, authorization : none ) showStatistics;
+  action cancelUndeliveredOrders;
+
 
   // Kundennummer automatisch vergeben
   field ( readonly ) CustomerId;
@@ -67,7 +81,7 @@ late numbering
   // Untergeordnete Entitäten
   association _Addresses { create; with draft; }
   association _Contacts { create; with draft; }
-  association _Orders { internal create; with draft; }
+  association _Orders { create; with draft; }
 
 
   // Feldzuordnung
@@ -88,7 +102,7 @@ late numbering
       Language           = language;
       Weblogin           = weblogin;
       Memo               = memo;
-      ZZVIP              = zzvip;
+      ZZVIP              = zzvip_zc2;
       CreatedBy          = created_by;
       CreatedAt          = created_at;
       LastChangedBy      = last_changed_by;
@@ -110,6 +124,12 @@ etag master LocalLastChangedAt
   delete;
   // Herkunft setzen
   determination SetSource on modify { create; }
+
+  // Erste Hauptadresse setzen
+  determination SetInitialMainAddress on modify
+  {
+    create;
+  }
 
   // Hauptadresse aktualisieren
   determination SetMainAddress on modify
@@ -234,7 +254,7 @@ late numbering
 {
 
   // Interne Draft-Operationen
-  internal update;
+  update;
   internal delete;
   // Schlüssel und Verwaltungsfelder
   field ( readonly )
@@ -250,7 +270,9 @@ late numbering
 
   // Assoziationen
   association _Customer { with draft; }
-  association _Items { internal create; with draft; }
+  association _Items { create; with draft; }
+
+  determination setInitialValues on modify { create; }
 
   // Feldzuordnung
   mapping for zcs02_custorders
@@ -277,11 +299,12 @@ draft table zcs02_items_d
 lock dependent by _Customer
 authorization dependent by _Customer
 etag master LocalLastChangedAt
+late numbering
 {
 
   // Interne Draft-Operationen
-  internal update;
-  internal delete;
+  update;
+  delete;
   // Schlüssel und Verwaltungsfelder
   field ( readonly )
   OrderId,

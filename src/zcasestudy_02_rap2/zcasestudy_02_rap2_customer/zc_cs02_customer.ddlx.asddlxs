@@ -55,7 +55,12 @@ annotate entity ZC_CS02_CUSTOMER with
   ]
 
   // Kundendaten
-  @UI.lineItem: [{ position: 10 }]
+  @UI.lineItem: [{ position: 10 },
+                 { type: #FOR_ACTION, dataAction: 'showStatistics', label: 'Show Statistic' }]
+  // Bestellungen stornieren
+  @UI.identification: [{ type: #FOR_ACTION,
+                         dataAction: 'cancelUndeliveredOrders',
+                         label: 'Cancel orders' }]
   @UI.fieldGroup: [{ qualifier: 'Customer', position: 10, cssDefault.width: '12rem' }]
   CustomerId;
 
@@ -73,13 +78,18 @@ annotate entity ZC_CS02_CUSTOMER with
   @UI.fieldGroup: [{ qualifier: 'Customer', position: 50, cssDefault.width: '12rem' }]
   LastName;
 
+  @EndUserText.label: 'Language'
   @UI.fieldGroup: [{ qualifier: 'Customer', position: 60, cssDefault.width: '8rem' }]
+  @Consumption.valueHelpDefinition: [{
+      entity: { name: 'I_Language', element: 'Language' },
+      useForValidation: true }]
   Language;
-  
+
   @UI.lineItem:   [{ position: 85, label: 'Number of Orders' }]
   @UI.fieldGroup: [{ qualifier: 'Customer', position: 25, label: 'Number of Orders', cssDefault.width: '8rem' }]
   OrderCount;
 
+  @EndUserText.label: 'Account Locked'
   @UI.fieldGroup: [{ qualifier: 'Customer', position: 70, cssDefault.width: '10rem' }]
   AccLock;
 

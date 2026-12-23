@@ -1,0 +1,11 @@
+@EndUserText: {
+  label: 'Service Definition for ZC_CS02_STATISTIC'
+}
+@ObjectModel: {
+  leadingEntity: {
+    name: 'ZC_CS02_STATISTIC'
+  }
+}
+define service ZUI_CS02_STATISTIC provider contracts odata_v4_ui {
+  expose ZC_CS02_STATISTIC as Statistic;
+}

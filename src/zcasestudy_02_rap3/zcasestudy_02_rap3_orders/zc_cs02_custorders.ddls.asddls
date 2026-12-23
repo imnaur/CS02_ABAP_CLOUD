@@ -13,6 +13,7 @@ define view entity ZC_CS02_CUSTORDERS
       Currency,
       Discount,
       Info,
+      @ObjectModel.text.element: [ 'StatusText' ]
       Status,
       @EndUserText.label: 'Status Text'
       StatusText,

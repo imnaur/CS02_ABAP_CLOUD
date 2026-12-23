@@ -38,12 +38,6 @@ define root view entity ZC_CS02_CUSTOMER
       ChangeRateDate,
 
       // Sprache
-      @Consumption.valueHelpDefinition: [{
-        entity: {
-          name: 'I_Language',
-          element: 'Language'
-        }
-      }]
       Language,
 
       Weblogin,

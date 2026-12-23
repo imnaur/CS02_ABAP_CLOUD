@@ -7,4 +7,6 @@ define service ZUI_CS02_CUSTOMERS {
   expose ZI_CS02_CONTACTTYPE_VH as ContactTypeVH;
   expose ZC_CS02_CUSTORDERS     as Orders;
   expose ZC_CS02_ORDERITEMS     as Items;
+  expose ZI_CS02_STATUS_VH      as Status;
+  expose ZI_CS02_STATUS_TEXT    as StatusText;
 }

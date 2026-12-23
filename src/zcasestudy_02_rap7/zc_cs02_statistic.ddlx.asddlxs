@@ -1,0 +1,64 @@
+@Metadata.layer: #CORE
+
+@UI.headerInfo: {
+  typeName: 'Statistic Class',
+  typeNamePlural: 'Statistic Classes',
+  title: { type: #STANDARD, value: 'ClassName' },
+  description: { type: #STANDARD, value: 'InterfaceName' }
+}
+
+annotate view ZC_CS02_STATISTIC with
+{
+  // Seitenaufbau
+  @UI.facet: [{
+    id: 'GeneralInfo',
+    purpose: #STANDARD,
+    type: #IDENTIFICATION_REFERENCE,
+    label: 'General Information',
+    position: 10
+  }]
+
+  // Technischer Schlüssel
+  @UI.hidden: true
+  StatID;
+
+  // Konfiguration
+  @EndUserText.label: 'Interface'
+  @UI.lineItem:       [{ position: 10 }]
+  @UI.identification: [{ position: 10 }]
+  @UI.selectionField: [{ position: 10 }]
+  InterfaceName;
+
+  @EndUserText.label: 'Implementing Class'
+  @UI.lineItem:       [{ position: 20 }]
+  @UI.identification: [{ position: 20 }]
+  @UI.selectionField: [{ position: 20 }]
+  ClassName;
+
+  @EndUserText.label: 'Active'
+  @UI.lineItem:       [{ position: 30 }]
+  @UI.identification: [{ position: 30 }]
+  @UI.selectionField: [{ position: 30 }]
+  IsActive;
+
+  @EndUserText.label: 'Description'
+  @UI.lineItem:       [{ position: 40 }]
+  @UI.identification: [{ position: 40 }]
+  Description;
+
+  // Verwaltungsfelder
+  @UI.hidden: true
+  CreatedBy;
+
+  @UI.hidden: true
+  CreatedAt;
+
+  @UI.hidden: true
+  LastChangedBy;
+
+  @UI.hidden: true
+  LastChangedAt;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}
