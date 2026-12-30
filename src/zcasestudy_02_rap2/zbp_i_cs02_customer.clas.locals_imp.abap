@@ -1,13 +1,149 @@
+CLASS lhc_orderitems DEFINITION INHERITING FROM cl_abap_behavior_handler.
+
+  PRIVATE SECTION.
+
+    METHODS calculateItemTotal FOR DETERMINE ON MODIFY
+       keys FOR OrderItems~calculateItemTotal.
+    METHODS calculateOrderTotal FOR DETERMINE ON MODIFY
+       keys FOR OrderItems~calculateOrderTotal.
+
+ENDCLASS.
+
+CLASS lhc_orderitems IMPLEMENTATION.
+
+  METHOD calculateItemTotal.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY OrderItems
+    FIELDS ( Quantity Price )
+    WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_items).
+
+    MODIFY ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY OrderItems
+    UPDATE FIELDS ( ItemTotal )
+    WITH VALUE #( FOR item IN lt_items (
+                                        %tky = item-%tky
+                                        ItemTotal = item-Quantity * item-Price
+                                        Currency = 'EUR' ) ).
+
+  ENDMETHOD.
+
+  METHOD calculateOrderTotal.
+
+    DATA orders_to_read TYPE TABLE FOR READ IMPORT zi_cs02_customer\\Orders.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+  ENTITY OrderItems BY \_Order
+  FIELDS ( OrderId CustomerId )
+  WITH CORRESPONDING #( keys )
+  RESULT DATA(parents).
+
+    orders_to_read = CORRESPONDING #( parents ).
+
+    IF orders_to_read IS INITIAL.
+      LOOP AT keys INTO DATA(key).
+        SELECT SINGLE customerid
+        FROM zcs02_custord_d
+        WHERE orderid = @key-OrderId
+        INTO @DATA(customer_id).
+
+        IF sy-subcs = 0.
+          APPEND VALUE #( %is_draft = key-%is_draft orderid = key-OrderId customerid = customer_id ) TO orders_to_read.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Orders
+    FIELDS ( CustomerId OrderId Discount ) WITH CORRESPONDING #( orders_to_read )
+    RESULT DATA(orders).
+
+
+    SORT orders BY OrderId CustomerId.
+    DELETE ADJACENT DUPLICATES FROM orders
+      COMPARING OrderId CustomerId.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+      ENTITY Orders BY \_Items
+      FIELDS ( OrderId Quantity Price )
+      WITH CORRESPONDING #( orders )
+      RESULT DATA(items).
+
+    DATA order_total TYPE zcst2_order_total.
+
+    LOOP AT orders INTO DATA(order).
+
+      CLEAR order_total.
+
+      LOOP AT items INTO DATA(item)
+        WHERE OrderId = order-OrderId.
+
+        order_total = order_total + item-Quantity * item-Price.
+
+      ENDLOOP.
+
+      order_total = order_total * ( 1 - order-Discount / 100 ).
+
+      MODIFY ENTITIES OF zi_cs02_customer IN LOCAL MODE
+        ENTITY Orders
+        UPDATE FIELDS ( OrderTotal )
+        WITH VALUE #( (
+          %tky       = order-%tky
+          OrderTotal = order_total
+        ) ).
+
+    ENDLOOP.
+
+  ENDMETHOD.
+ENDCLASS.
+
 CLASS lhc_orders DEFINITION INHERITING FROM cl_abap_behavior_handler.
 
   PRIVATE SECTION.
 
+    METHODS calsSalesVolume FOR DETERMINE ON MODIFY
+       keys FOR Orders~calsSalesVolume.
+
+
     METHODS setInitialValues FOR DETERMINE ON MODIFY
        keys FOR Orders~setInitialValues.
+    METHODS recalcOrderTotal FOR DETERMINE ON MODIFY
+       keys FOR Orders~recalcOrderTotal.
+
+    METHODS  earlynumbering_items_cba FOR NUMBERING
+      IMPORTING entities FOR CREATE Orders\_Items.
 
 ENDCLASS.
 
 CLASS lhc_orders IMPLEMENTATION.
+
+  METHOD calsSalesVolume.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Orders BY \_Customer
+    FIELDS ( CustomerId )
+    WITH CORRESPONDING #( keys )
+    RESULT DATA(customers).
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Customer BY \_Orders
+    FIELDS ( OrderTotal ) WITH CORRESPONDING #( customers )
+    LINK DATA(links)
+    RESULT DATA(orders).
+
+    LOOP AT customers INTO DATA(customer).
+      DATA sales_total TYPE zcst2_sales_volume.
+      CLEAR sales_total.
+      LOOP AT links INTO DATA(link) WHERE source-%tky = customer-%tky.
+        sales_total = sales_total + orders[ KEY id %tky = link-target-%tky ]-Ordertotal.
+      ENDLOOP.
+      MODIFY ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Customer
+    UPDATE FIELDS ( SalesVolume Currency )
+    WITH VALUE #( ( %tky = customer-%tky SalesVolume = sales_total Currency = 'EUR' ) ).
+    ENDLOOP.
+  ENDMETHOD.
 
   METHOD setInitialValues.
 
@@ -25,8 +161,76 @@ CLASS lhc_orders IMPLEMENTATION.
                   Status = 'BN'
                   OrderDate = cl_abap_context_info=>get_system_date(  ) )  ) .
 
+    MODIFY ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY orders
+    UPDATE FIELDS ( Currency )
+    WITH VALUE #( FOR k IN keys ( %tky = k-%tky Currency = 'EUR' ) ).
+
   ENDMETHOD.
 
+
+  METHOD earlynumbering_items_cba.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Orders BY \_Items
+    FIELDS ( OrderItem )
+    WITH CORRESPONDING #( entities )
+    RESULT DATA(existing_items).
+
+    LOOP AT entities INTO DATA(entity).
+
+      DATA max_item_num TYPE i.
+      CLEAR max_item_num.
+
+      LOOP AT existing_items INTO DATA(item)
+      WHERE orderid = entity-%key-OrderId
+      AND customerid = entity-%key-CustomerId.
+        IF CONV i( item-orderitem ) > max_item_num.
+          max_item_num = CONV i( item-Orderitem ).
+        ENDIF.
+      ENDLOOP.
+
+      LOOP AT entity-%target INTO DATA(target).
+        max_item_num += 10.
+        APPEND VALUE #( %cid = target-%cid
+                        %is_draft = target-%is_draft
+                        OrderId = entity-%key-OrderId
+                        orderitem = max_item_num
+         ) TO mapped-orderitems .
+      ENDLOOP.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD recalcOrderTotal.
+
+    READ ENTITIES OF zi_cs02_customer IN LOCAL MODE
+    ENTITY Orders
+    FIELDS ( Discount )
+    WITH CORRESPONDING #( keys )
+    RESULT DATA(orders)
+    ENTITY Orders BY \_Items
+    FIELDS ( OrderId Quantity Price ) WITH CORRESPONDING #( keys )
+    RESULT DATA(items).
+
+    DATA order_total TYPE zcst2_order_total.
+    LOOP AT orders INTO DATA(order).
+      CLEAR order_total.
+      LOOP AT items INTO DATA(item) WHERE OrderId = order-OrderId.
+        order_total = order_total + item-Quantity * item-Price.
+      ENDLOOP.
+      order_total = order_total * ( 1 - order-Discount / 100 ).
+
+      MODIFY ENTITIES OF zi_cs02_customer IN LOCAL MODE
+      ENTITY Orders
+      UPDATE FIELDS ( OrderTotal )
+      WITH VALUE #( ( %tky = order-%tky OrderTotal = order_total ) ).
+    ENDLOOP.
+
+
+
+  ENDMETHOD.
 
 ENDCLASS.
 
@@ -761,21 +965,6 @@ CLASS lsc_zi_cs02_customer IMPLEMENTATION.
       <ls_order>-%key-CustomerId = <ls_order>-%tmp-CustomerId.
     ENDLOOP.
 
-    " Positionsnummern vergeben (10, 20, 30 ... je Bestellung)
-*    DATA: lv_last_order TYPE zcst2_order_id,
-*          lv_item_no    TYPE i.
-*
-*    LOOP AT mapped-orderitems ASSIGNING FIELD-SYMBOL(<ls_item>).
-*      IF <ls_item>-OrderId <> lv_last_order.
-*        lv_last_order = <ls_item>-orderid.
-*        lv_item_no    = 0.
-*      ENDIF.
-*
-*      lv_item_no += 10.
-*
-*      <ls_item>-%key-orderid   = <ls_item>-orderid.
-*      <ls_item>-%key-orderitem = |{ lv_item_no WIDTH = 3 PAD = '0' ALIGN = RIGHT }|.
-*    ENDLOOP.
   ENDMETHOD.
 
   METHOD save_modified.

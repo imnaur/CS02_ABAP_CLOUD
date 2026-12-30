@@ -52,6 +52,7 @@ define behavior for ZC_CS02_CUSTORDERS alias Orders
 use etag
 {
   use update;
+  use delete;
   use association _Customer { with draft; }
   use association _Items { create; with draft; }
 }

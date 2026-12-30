@@ -26,7 +26,6 @@ on $projection.CustomerId = _Customer.CustomerId
       // Menge und Einheit
       @Semantics.quantity.unitOfMeasure: 'Unit'
       quantity              as Quantity,
-
       unit                  as Unit,
       // Einzelpreis und Währung
       @Semantics.amount.currencyCode: 'Currency'

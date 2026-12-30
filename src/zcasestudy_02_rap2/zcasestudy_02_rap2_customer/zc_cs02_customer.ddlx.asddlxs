@@ -133,13 +133,22 @@ annotate entity ZC_CS02_CUSTOMER with
   SalesVolume;
 
   @UI.fieldGroup: [{ qualifier: 'Sales', position: 20, cssDefault.width: '10rem' }]
-  Currency;
-
-  @UI.fieldGroup: [{ qualifier: 'Sales', position: 30, cssDefault.width: '10rem' }]
   SalesVolumeTarget;
 
+@EndUserText.label: 'Current Currency'
+  @UI.fieldGroup: [{ qualifier: 'Sales', position: 30, cssDefault.width: '10rem' }]
+  Currency;
+
+
   @UI.fieldGroup: [{ qualifier: 'Sales', position: 40, cssDefault.width: '10rem' }]
+  @Consumption.valueHelpDefinition: [{
+    entity: { name: 'I_Currency', element: 'Currency' },
+    useForValidation: true }]
   CurrencyTarget;
+
+
+
+
 
   @UI.fieldGroup: [{ qualifier: 'Sales', position: 50, cssDefault.width: '10rem' }]
   ChangeRateDate;

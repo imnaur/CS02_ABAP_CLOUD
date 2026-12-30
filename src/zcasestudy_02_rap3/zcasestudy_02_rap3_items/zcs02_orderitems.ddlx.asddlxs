@@ -12,7 +12,8 @@ annotate entity ZC_CS02_ORDERITEMS with
   @UI.identification: [{ position: 10 }]
   OrderId;
 
-  @UI.hidden: true
+  @UI.lineItem: [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 20 }]
   OrderItem;
 
   @UI.lineItem: [{ position: 20, importance: #HIGH }]
@@ -21,6 +22,7 @@ annotate entity ZC_CS02_ORDERITEMS with
       entity: { name: 'ZI_CS02_ARTICLES_VH', element: 'ItemId'},
       additionalBinding: [
     { localElement: 'ItemDescription', element: 'ItemDescription', usage: #RESULT },
+    { localElement: 'Quantity', element: 'DefaultQuantity', usage: #RESULT },
     { localElement: 'Price',           element: 'Price',           usage: #RESULT },
     { localElement: 'Currency',        element: 'Currency',        usage: #RESULT },
     { localElement: 'Unit',            element: 'Unit',            usage: #RESULT } ]
@@ -39,9 +41,13 @@ annotate entity ZC_CS02_ORDERITEMS with
   @UI.identification: [{ position: 60 }]
   Price;
 
-  @UI.lineItem: [{ position: 60,label: 'Item Total', importance: #HIGH }]
+  @UI.lineItem: [{ position: 60,label: 'Total', importance: #HIGH }]
   @UI.identification: [{ position: 70 }]
   ItemTotal;
+  
+  @UI.hidden: true
+  Currency;
+  
 
   @UI.lineItem: [{ position: 70,label: 'Information', importance: #LOW }]
   @UI.identification: [{ position: 80 }]

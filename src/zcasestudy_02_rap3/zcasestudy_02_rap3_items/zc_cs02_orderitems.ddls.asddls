@@ -18,6 +18,7 @@ define view entity ZC_CS02_ORDERITEMS
       @Semantics.amount.currencyCode: 'Currency'
       Price,
       Currency,
+      @Semantics.amount.currencyCode: 'Currency'
       ItemTotal,
       Info,
       // Admin fields

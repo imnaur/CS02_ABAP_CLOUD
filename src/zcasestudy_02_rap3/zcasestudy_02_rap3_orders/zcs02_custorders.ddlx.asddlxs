@@ -19,9 +19,14 @@ annotate entity ZC_CS02_CUSTORDERS with
   @UI.identification: [{ position: 20 }]
   OrderDate;
 
-  @UI.lineItem: [{ position: 30, cssDefault.width: '12rem' }]
+  @UI.lineItem: [{ position: 30, cssDefault.width: '10rem' }]
   @UI.identification: [{ position: 30 }]
   OrderTotal;
+
+  @UI.hidden: true
+  Currency;
+
+
 
   @UI.lineItem: [{ position: 40, label: 'Status', cssDefault.width: '10rem',
                    criticality: 'StatusCriticality',
@@ -35,6 +40,7 @@ annotate entity ZC_CS02_CUSTORDERS with
   Status;
 
 
+  @EndUserText.label: 'Discount %'
   @UI.lineItem: [{ position: 50, cssDefault.width: '12rem' }]
   @UI.identification: [{ position: 50 }]
   Discount;

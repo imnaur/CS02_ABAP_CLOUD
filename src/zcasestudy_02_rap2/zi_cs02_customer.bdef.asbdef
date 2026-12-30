@@ -67,7 +67,9 @@ late numbering
   Country,
   Phone,
   Email,
-  Fax;
+  Fax,
+  SalesVolume,
+  Currency;
 
 
   // Verwaltungsfelder schützen
@@ -255,13 +257,15 @@ late numbering
 
   // Interne Draft-Operationen
   update;
-  internal delete;
+  delete;
   // Schlüssel und Verwaltungsfelder
   field ( readonly )
   OrderId,
   CustomerId,
   StatusCriticality,
   StatusText,
+  OrderTotal,
+  Currency,
   CreatedBy,
   CreatedAt,
   LastChangedBy,
@@ -272,8 +276,16 @@ late numbering
   association _Customer { with draft; }
   association _Items { create; with draft; }
 
-  determination setInitialValues on modify { create; }
+  //Umsatz berechnen
+  determination calsSalesVolume on modify { create; field OrderTotal; }
 
+  determination setInitialValues on modify { create; }
+  determination recalcOrderTotal on modify { create; delete; field Discount; }
+  side effects
+  {
+    field Discount affects field OrderTotal, field _Customer.SalesVolume;
+    entity _Items affects field OrderTotal, field _Customer.SalesVolume;
+  }
   // Feldzuordnung
   mapping for zcs02_custorders
     {
@@ -299,7 +311,7 @@ draft table zcs02_items_d
 lock dependent by _Customer
 authorization dependent by _Customer
 etag master LocalLastChangedAt
-late numbering
+early numbering
 {
 
   // Interne Draft-Operationen
@@ -310,6 +322,7 @@ late numbering
   OrderId,
   OrderItem,
   CustomerId,
+  ItemTotal,
   CreatedBy,
   CreatedAt,
   LastChangedBy,
@@ -319,6 +332,19 @@ late numbering
   // Assoziationen
   association _Order { with draft; }
   association _Customer { with draft; }
+  side effects
+  { field Quantity affects field ItemTotal, field _Order.OrderTotal, field _Customer.SalesVolume;
+    field Price affects field ItemTotal, field _Order.OrderTotal, field _Customer.SalesVolume; }
+
+  determination calculateItemTotal on modify
+  { create; field Quantity, Price;
+  }
+  determination calculateOrderTotal on modify
+  {
+    create;
+    field ItemTotal;
+    delete;
+  }
 
   // Feldzuordnung
   mapping for zcs02_orderitems
