@@ -38,6 +38,16 @@ CLASS zcl_cs02_customer_import DEFINITION PUBLIC FINAL CREATE PUBLIC .
                 zcx_cs02_import
                 cx_sy_open_sql_db.
 
+    METHODS check_row
+      IMPORTING im_is_row       TYPE zcs02_imports
+      RETURNING VALUE(re_error) TYPE string.
+
+    METHODS create_from_row
+      IMPORTING im_is_row TYPE zcs02_imports
+      RAISING   cx_number_ranges cx_uuid_error.
+
+
+
   PRIVATE SECTION.
     TYPES:
       BEGIN OF gty_s_import,
@@ -208,6 +218,12 @@ CLASS zcl_cs02_customer_import DEFINITION PUBLIC FINAL CREATE PUBLIC .
       ensure_main_address
         IMPORTING im_t_customers       TYPE gty_t_customers
         RETURNING VALUE(re_v_promoted) TYPE i.
+
+    DATA mv_source TYPE zcst2_source VALUE 'I'.
+
+    METHODS to_import
+      IMPORTING im_is_row       TYPE zcs02_imports
+      RETURNING VALUE(re_s_row) TYPE gty_s_import.
 
 ENDCLASS.
 
@@ -750,7 +766,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
                       city                  = ls_address-city
                       country               = ia_s_settings-default_country
                       is_main               = lv_is_main
-                      source                = gc_source-import
+                      source                = mv_source
                       created_by            = lv_user
                       created_at            = lv_now
                       last_changed_by       = lv_user
@@ -837,7 +853,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
                       contact_type          = ls_contact-contact_type
                       contact_value         = ls_contact-contact_value
                       is_favorite           = lv_is_favorite
-                      source                = gc_source-import
+                      source                = mv_source
                       created_by            = lv_user
                       created_at            = lv_now
                       last_changed_by       = lv_user
@@ -870,7 +886,6 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
 
     SELECT DISTINCT company_name, street, contact_value
       FROM zcs02_imports
-      WHERE is_processed = @abap_false
       INTO CORRESPONDING FIELDS OF TABLE @lt_open.
 
     GET TIME STAMP FIELD lv_now.
@@ -892,7 +907,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
                       street                = ls_error-street
                       postcode              = ls_error-postcode
                       city                  = ls_error-city
-                      contact_type          = ls_error-medium
+                      contact_type          = ls_error-contact_type
                       contact_value         = ls_error-contact_value
                       error_text            = concat_lines_of( table = ls_error-errors sep = `; ` )
                       is_processed          = abap_false
@@ -953,7 +968,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
       FROM zcs02_contact
       FOR ALL ENTRIES IN @im_t_customers
       WHERE customer_id = @im_t_customers-customer_id
-        AND source      = @gc_source-import
+        AND source      = @zif_cs02_constants=>gc_source-import
       INTO TABLE @DATA(lt_existing).
 
     LOOP AT lt_existing INTO DATA(ls_existing).
@@ -1000,7 +1015,7 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
       FROM zcs02_address
       FOR ALL ENTRIES IN @im_t_customers
       WHERE customer_id = @im_t_customers-customer_id
-        AND source      = @gc_source-import
+        AND source      = @zif_cs02_constants=>gc_source-import
       INTO TABLE @DATA(lt_existing).
 
     LOOP AT lt_existing INTO DATA(ls_existing).
@@ -1096,6 +1111,72 @@ CLASS zcl_cs02_customer_import IMPLEMENTATION.
       zcl_cs02_logger=>log_info( lv_text ).
 
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD check_row.
+
+    load_settings(  ).
+
+
+    DATA(ls_row) = to_import( im_is_row ).
+
+    IF ls_row-contact_type <> 'E' AND ls_row-contact_type <> 'T' AND ls_row-contact_type <> 'F'.
+      re_error = 'Contact type must be E, F or T'.
+      RETURN.
+    ENDIF.
+    TRY.
+        check_email( CHANGING ch_s_row = ls_row ).
+        check_lengths(  CHANGING ch_s_row = ls_row ).
+        check_mandatory( CHANGING ch_s_row = ls_row ).
+        check_phone( CHANGING ch_s_row = ls_row ).
+      CATCH cx_root INTO DATA(lx_error).
+        re_error = lx_error->get_text(  ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD create_from_row.
+
+    load_settings(  ).
+
+    mv_source = gc_source-manual.
+
+    DATA(lt_rows) = VALUE gty_t_import( ( to_import( im_is_row ) ) ).
+    normalize_streets( CHANGING ch_t_rows = lt_rows ).
+
+    zcl_cs02_postcode_fill=>save_postcodes( im_t_postcodes = VALUE #(
+    ( client = sy-mandt country = ia_s_settings-default_country
+    postcode = lt_rows[ 1 ]-postcode city = lt_rows[ 1 ]-city ) ) ).
+
+    DATA(lt_customers) = build_customers( lt_rows ).
+    mark_existing_customers( CHANGING ch_t_customers = lt_customers ).
+    save_customers( CHANGING ch_t_customers = lt_customers ).
+
+    DATA(lt_addresses) = build_addresses( im_t_customers = lt_customers im_t_imports = lt_rows ).
+    mark_existing_addresses( CHANGING ch_t_addresses = lt_addresses ).
+    save_addresses( lt_addresses ).
+
+    DATA(lt_contacts) = build_contacts( im_t_customers = lt_customers im_t_imports = lt_rows ).
+    mark_existing_contacts( CHANGING ch_t_contacts = lt_contacts ).
+    save_contacts( lt_contacts ).
+
+  ENDMETHOD.
+
+  METHOD to_import.
+
+    re_s_row = VALUE #( company = im_is_row-company_name
+                        street = im_is_row-street
+                        postcode = im_is_row-postcode
+                        city = im_is_row-city
+                        contact_type = im_is_row-contact_type
+                        contact_value = im_is_row-contact_value ).
+
+    IF re_s_row-contact_type = 'E'.
+      re_s_row-value1 = re_s_row-contact_value.
+    ELSE.
+      SPLIT re_s_row-contact_value AT '/' INTO re_s_row-value1 re_s_row-value2.
+    ENDIF.
 
   ENDMETHOD.
 

@@ -1,4 +1,4 @@
-managed implementation in class ZBP_R_CS02_IMPORTS unique;
+managed with additional save implementation in class ZBP_R_CS02_IMPORTS unique;
 strict ( 2 );
 with draft;
 extensible;
@@ -14,8 +14,9 @@ authorization master ( global )
   update;
   field ( readonly ) IsProcessed;
 
-  action Uebernehmen result [1] $self;
-  action Verwerfen   result [1] $self;
+  action ( features : instance ) Uebernehmen result [1] $self;
+  action ( features : instance ) Verwerfen result [1] $self;
+
 
   draft action Activate optimized;
   draft action Discard;

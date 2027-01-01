@@ -12,27 +12,21 @@ annotate view ZC_CS02_IMPORTS with
     position: 10 ,
     type: #IDENTIFICATION_REFERENCE
   } ]
-  @EndUserText.label: 'ImportID'
-  @UI.identification: [ {
-    position: 10 ,
-    label: 'ImportID'
-  } ]
-  @UI.selectionField: [ {
-    position: 10
-  } ]
-  @UI.lineItem: [
+
+
+  @UI: { lineItem: [
     { position: 10 },
     { type: #FOR_ACTION, dataAction: 'Verwerfen',   label: 'Discard' },
-    { type: #FOR_ACTION, dataAction: 'Uebernehmen', label: 'Accept' } ]
+    { type: #FOR_ACTION, dataAction: 'Uebernehmen', label: 'Accept' } ],
+     identification: [ { position: 10, label: 'ImportID' },
+              { type: #FOR_ACTION, dataAction: 'Uebernehmen', label: 'Accept' },
+              { type: #FOR_ACTION, dataAction: 'Verwerfen',   label: 'Discard' } ] }
   ImportID;
 
   @UI.identification: [ {
     position: 20
   } ]
   @UI.lineItem: [ {
-    position: 20
-  } ]
-  @UI.selectionField: [ {
     position: 20
   } ]
   CustomerID;
@@ -52,20 +46,11 @@ annotate view ZC_CS02_IMPORTS with
     position: 40
   } ]
   @UI.lineItem: [ {
-    position: 40
-  } ]
-  @UI.selectionField: [ {
-    position: 40
+    position: 40, cssDefault.width: '12rem'
   } ]
   Street;
 
   @UI.identification: [ {
-    position: 50
-  } ]
-  @UI.lineItem: [ {
-    position: 50
-  } ]
-  @UI.selectionField: [ {
     position: 50
   } ]
   Postcode;
@@ -73,21 +58,9 @@ annotate view ZC_CS02_IMPORTS with
   @UI.identification: [ {
     position: 60
   } ]
-  @UI.lineItem: [ {
-    position: 60
-  } ]
-  @UI.selectionField: [ {
-    position: 60
-  } ]
   City;
 
   @UI.identification: [ {
-    position: 70
-  } ]
-  @UI.lineItem: [ {
-    position: 70
-  } ]
-  @UI.selectionField: [ {
     position: 70
   } ]
   ContactType;
@@ -95,22 +68,16 @@ annotate view ZC_CS02_IMPORTS with
   @UI.identification: [ {
     position: 80
   } ]
-  @UI.lineItem: [ {
-    position: 80
-  } ]
-  @UI.selectionField: [ {
-    position: 80
-  } ]
   ContactValue;
 
-  @EndUserText.label: 'IsProcessed'
+  @EndUserText.label: 'Managed'
   @UI.identification: [ {
     position: 90 ,
-    label: 'IsProcessed'
+    label: 'Managed', criticality: 'Criticality', criticalityRepresentation: #WITH_ICON
   } ]
   @UI.lineItem: [ {
-    position: 90 ,
-    label: 'IsProcessed'
+    position: 70 ,
+    label: 'Managed', criticality: 'Criticality', criticalityRepresentation: #WITH_ICON
   } ]
   @UI.selectionField: [ {
     position: 90
@@ -121,20 +88,11 @@ annotate view ZC_CS02_IMPORTS with
     position: 100
   } ]
   @UI.lineItem: [ {
-    position: 100
-  } ]
-  @UI.selectionField: [ {
-    position: 100
+    position: 80
   } ]
   ErrorText;
 
   @UI.identification: [ {
-    position: 110
-  } ]
-  @UI.lineItem: [ {
-    position: 110
-  } ]
-  @UI.selectionField: [ {
     position: 110
   } ]
   CreatedBy;
@@ -142,21 +100,9 @@ annotate view ZC_CS02_IMPORTS with
   @UI.identification: [ {
     position: 120
   } ]
-  @UI.lineItem: [ {
-    position: 120
-  } ]
-  @UI.selectionField: [ {
-    position: 120
-  } ]
   CreatedAt;
 
   @UI.identification: [ {
-    position: 130
-  } ]
-  @UI.lineItem: [ {
-    position: 130
-  } ]
-  @UI.selectionField: [ {
     position: 130
   } ]
   LastChangedBy;
@@ -164,21 +110,9 @@ annotate view ZC_CS02_IMPORTS with
   @UI.identification: [ {
     position: 140
   } ]
-  @UI.lineItem: [ {
-    position: 140
-  } ]
-  @UI.selectionField: [ {
-    position: 140
-  } ]
   LastChangedAt;
 
   @UI.identification: [ {
-    position: 150
-  } ]
-  @UI.lineItem: [ {
-    position: 150
-  } ]
-  @UI.selectionField: [ {
     position: 150
   } ]
   LocalLastChangedAt;
